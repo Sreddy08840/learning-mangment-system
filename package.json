@@ -1,0 +1,46 @@
+{
+  "name": "avigenx-lms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Avigenx Solutions Learning Management System (Avigenx LMS)",
+  "scripts": {
+    "dev": "node scripts/dev-all.mjs",
+    "dev:web": "pnpm --filter @avigenx/web dev:student",
+    "dev:student": "pnpm --filter @avigenx/web dev:student",
+    "dev:mentor": "pnpm --filter @avigenx/web dev:mentor",
+    "dev:admin": "pnpm --filter @avigenx/web dev:admin",
+    "dev:api": "pnpm --filter @avigenx/api dev",
+    "build": "pnpm --filter @avigenx/shared build && pnpm --filter @avigenx/api build && pnpm --filter @avigenx/web build",
+    "lint": "pnpm --filter @avigenx/shared lint && pnpm --filter @avigenx/api lint && pnpm --filter @avigenx/web lint",
+    "typecheck": "pnpm --filter @avigenx/shared typecheck && pnpm --filter @avigenx/api typecheck && pnpm --filter @avigenx/web typecheck",
+    "test": "pnpm --filter @avigenx/api test && pnpm --filter @avigenx/web test",
+    "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --schema=prisma/schema.prisma",
+    "prisma:migrate:deploy": "prisma migrate deploy --schema=prisma/schema.prisma",
+    "prisma:seed": "tsx --env-file=.env prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.5.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.13.10",
+    "bcryptjs": "^3.0.2",
+    "prisma": "^6.5.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "esbuild",
+      "prisma",
+      "sharp"
+    ]
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

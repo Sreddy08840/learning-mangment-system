@@ -21,6 +21,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/states";
 import { CourseCard, type PublicCourseSummary } from "@/components/layout/course-card";
+import { DemoCertificatesSection } from "@/components/layout/demo-certificates-section";
 import { apiFetch } from "@/lib/api";
 
 interface CategoryItem {
@@ -308,6 +309,9 @@ export default function HomePage() {
           })}
         </div>
       </section>
+
+      {/* Demo Training & Internship Certificates */}
+      <DemoCertificatesSection />
 
       {/* Expert Mentors */}
       <section className="border-t border-border bg-muted/30 py-16">

@@ -3,9 +3,11 @@ import Link from "next/link";
 import { Award, CheckCircle, Shield, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DemoCertificatesSection } from "@/components/layout/demo-certificates-section";
 
 export default function AboutPage() {
   return (
+    <>
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
       <div className="max-w-3xl">
         <p className="text-xs font-bold uppercase tracking-wider text-brand-blue">
@@ -72,5 +74,8 @@ export default function AboutPage() {
         </Link>
       </div>
     </div>
+
+    <DemoCertificatesSection />
+    </>
   );
 }

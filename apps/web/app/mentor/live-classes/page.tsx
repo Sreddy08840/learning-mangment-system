@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Bell, Plus, Trash2, Video } from "lucide-react";
+import { Bell, Plus, Trash2, Upload, Video } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { MENTOR_NAV_ITEMS } from "@/components/dashboards/mentor-nav";
@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { EmptyState, Skeleton } from "@/components/ui/states";
 import { apiFetch } from "@/lib/api";
+import { uploadLmsFile } from "@/lib/upload";
 import { formatDateTime } from "@/lib/utils";
 
 interface LiveClassItem {
@@ -21,6 +22,7 @@ interface LiveClassItem {
   meetingUrl: string;
   scheduledAt: string;
   durationMinutes: number;
+  recordingUrl?: string | null;
   status: string;
   course: { id: string; title: string };
 }
@@ -43,6 +45,7 @@ export default function MentorLiveClassesPage() {
   const [scheduledAt, setScheduledAt] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("60");
   const [creating, setCreating] = useState(false);
+  const [uploadingRecId, setUploadingRecId] = useState<string | null>(null);
 
   async function loadAll() {
     setLoading(true);
@@ -114,6 +117,26 @@ export default function MentorLiveClassesPage() {
       loadAll();
     } catch (err: any) {
       toast.error(err.message || "Could not delete live class");
+    }
+  }
+
+  async function handleRecordingUpload(id: string, e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingRecId(id);
+    try {
+      const uploaded = await uploadLmsFile(file, "videos");
+      await apiFetch(`/live-classes/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ recordingUrl: uploaded.fileUrl, status: "COMPLETED" }),
+      });
+      toast.success("Class recording uploaded and linked for students");
+      loadAll();
+    } catch (err: any) {
+      toast.error(err.message || "Recording upload failed");
+    } finally {
+      setUploadingRecId(null);
+      e.target.value = "";
     }
   }
 
@@ -233,6 +256,20 @@ export default function MentorLiveClassesPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted">
+                      <Upload className="h-3.5 w-3.5 text-brand-blue" />
+                      {uploadingRecId === lc.id
+                        ? "Uploading..."
+                        : lc.recordingUrl
+                          ? "Replace Recording"
+                          : "Upload Recording"}
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/quicktime"
+                        className="hidden"
+                        onChange={(e) => handleRecordingUpload(lc.id, e)}
+                      />
+                    </label>
                     <Button size="sm" variant="outline" onClick={() => handleRemind(lc.id)}>
                       <Bell className="h-3.5 w-3.5" /> Send Reminder
                     </Button>

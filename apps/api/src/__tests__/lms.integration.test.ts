@@ -684,4 +684,70 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
     });
     expect(newPassLogin.status).toBe(200);
   });
+
+  // --------------------------------------------------------------------------
+  // 7. RECORDED VIDEO & PDF STUDY MATERIAL UPLOADS
+  // --------------------------------------------------------------------------
+  it("allows approved mentor to upload recorded videos and PDF study materials with validation", async () => {
+    // Student cannot upload to course videos or resources
+    const studentVideoUpload = await request(app)
+      .post("/api/uploads/direct")
+      .set("Authorization", `Bearer ${student1Token}`)
+      .set("x-folder", "videos")
+      .set("x-file-name", "hack.mp4")
+      .set("Content-Type", "video/mp4")
+      .send(Buffer.from("fake-mp4-bytes"));
+    expect(studentVideoUpload.status).toBe(403);
+
+    // Unsupported executable file rejected
+    const badMimeUpload = await request(app)
+      .post("/api/uploads/direct")
+      .set("Authorization", `Bearer ${mentorToken}`)
+      .set("x-folder", "resources")
+      .set("x-file-name", "payload.exe")
+      .set("Content-Type", "application/x-msdownload")
+      .send(Buffer.from("MZ"));
+    expect(badMimeUpload.status).toBe(400);
+
+    // Approved mentor uploads recorded class video (.mp4)
+    const videoBytes = Buffer.from("0123456789abcdef-recorded-class-video");
+    const videoUpload = await request(app)
+      .post("/api/uploads/direct")
+      .set("Authorization", `Bearer ${mentorToken}`)
+      .set("x-folder", "videos")
+      .set("x-file-name", "lecture-1.mp4")
+      .set("Content-Type", "video/mp4")
+      .send(videoBytes);
+    expect(videoUpload.status).toBe(201);
+    expect(videoUpload.body.data.fileUrl).toContain("/api/uploads/files/videos/");
+
+    // HTTP 206 Range streaming works on uploaded video
+    const videoPath = new URL(videoUpload.body.data.fileUrl).pathname;
+    const rangeRes = await request(app).get(videoPath).set("Range", "bytes=0-3");
+    expect(rangeRes.status).toBe(206);
+    expect(rangeRes.headers["accept-ranges"]).toBe("bytes");
+
+    // Approved mentor uploads PDF study material and attaches to lesson
+    const pdfUpload = await request(app)
+      .post("/api/uploads/direct")
+      .set("Authorization", `Bearer ${mentorToken}`)
+      .set("x-folder", "resources")
+      .set("x-file-name", "study-notes.pdf")
+      .set("Content-Type", "application/pdf")
+      .send(Buffer.from("%PDF-1.4\n%Avigenx Study Material\n"));
+    expect(pdfUpload.status).toBe(201);
+    expect(pdfUpload.body.data.fileUrl).toContain("/api/uploads/files/resources/");
+
+    const attachRes = await request(app)
+      .post(`/api/lessons/${previewLessonId}/resources`)
+      .set("Authorization", `Bearer ${mentorToken}`)
+      .send({
+        title: "Module 1 Study Notes",
+        resourceType: "PDF",
+        fileUrl: pdfUpload.body.data.fileUrl,
+        fileKey: pdfUpload.body.data.key,
+        fileSize: pdfUpload.body.data.fileSize,
+      });
+    expect(attachRes.status).toBe(201);
+  });
 });

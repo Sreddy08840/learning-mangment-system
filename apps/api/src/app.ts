@@ -29,6 +29,8 @@ export function createApp() {
         "Content-Type",
         "Authorization",
         "x-portal-auth",
+        "x-folder",
+        "x-file-name",
         "x-razorpay-signature",
         "x-razorpay-event-id",
       ],

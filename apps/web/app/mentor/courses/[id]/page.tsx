@@ -3,7 +3,17 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, FileText, Plus, Send, Trash2, Video } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  FileText,
+  Plus,
+  Send,
+  Trash2,
+  Upload,
+  Video,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { MENTOR_NAV_ITEMS } from "@/components/dashboards/mentor-nav";
@@ -13,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/states";
 import { apiFetch } from "@/lib/api";
+import { uploadLmsFile } from "@/lib/upload";
 
 interface BuilderCourse {
   id: string;
@@ -66,12 +77,22 @@ export default function CourseBuilderPage() {
   const [lessonVideoUrl, setLessonVideoUrl] = useState("");
   const [lessonDurationSec, setLessonDurationSec] = useState("600");
   const [lessonPreview, setLessonPreview] = useState(false);
+  const [videoUploadPct, setVideoUploadPct] = useState<number | null>(null);
 
-  // Resource creation per lesson
+  // Replace/upload video on an existing lesson
+  const [uploadingLessonId, setUploadingLessonId] = useState<string | null>(null);
+
+  // Resource / study material creation per lesson
   const [resTargetLesson, setResTargetLesson] = useState<string | null>(null);
   const [resTitle, setResTitle] = useState("");
   const [resType, setResType] = useState("PDF");
   const [resUrl, setResUrl] = useState("");
+  const [resUploadPct, setResUploadPct] = useState<number | null>(null);
+  const [resFileSize, setResFileSize] = useState<number | null>(null);
+  const [resFileKey, setResFileKey] = useState<string | null>(null);
+
+  // Thumbnail upload
+  const [thumbUploading, setThumbUploading] = useState(false);
 
   async function loadCourse() {
     setLoading(true);
@@ -89,6 +110,22 @@ export default function CourseBuilderPage() {
     loadCourse();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id]);
+
+  async function handleThumbnailUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !course) return;
+    setThumbUploading(true);
+    try {
+      const uploaded = await uploadLmsFile(file, "thumbnails");
+      setCourse({ ...course, thumbnailUrl: uploaded.fileUrl });
+      toast.success("Thumbnail uploaded — click Save Course Settings to persist");
+    } catch (err: any) {
+      toast.error(err.message || "Thumbnail upload failed");
+    } finally {
+      setThumbUploading(false);
+      e.target.value = "";
+    }
+  }
 
   async function handleSaveMeta(e: React.FormEvent) {
     e.preventDefault();
@@ -140,6 +177,45 @@ export default function CourseBuilderPage() {
     }
   }
 
+  async function handleNewLessonVideoFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setVideoUploadPct(0);
+    try {
+      const uploaded = await uploadLmsFile(file, "videos", (pct) => setVideoUploadPct(pct));
+      setLessonVideoUrl(uploaded.fileUrl);
+      toast.success(`Recorded class "${file.name}" uploaded`);
+    } catch (err: any) {
+      toast.error(err.message || "Video upload failed");
+    } finally {
+      setVideoUploadPct(null);
+      e.target.value = "";
+    }
+  }
+
+  async function handleExistingLessonVideoUpload(
+    lessonId: string,
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLessonId(lessonId);
+    try {
+      const uploaded = await uploadLmsFile(file, "videos");
+      await apiFetch(`/lessons/${lessonId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ videoUrl: uploaded.fileUrl }),
+      });
+      toast.success(`Recorded video uploaded to lesson`);
+      loadCourse();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to upload recorded video");
+    } finally {
+      setUploadingLessonId(null);
+      e.target.value = "";
+    }
+  }
+
   async function handleAddLesson(e: React.FormEvent) {
     e.preventDefault();
     if (!lessonTargetMod) return;
@@ -177,6 +253,30 @@ export default function CourseBuilderPage() {
     }
   }
 
+  async function handleResourceFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setResUploadPct(0);
+    try {
+      const uploaded = await uploadLmsFile(file, "resources", (pct) => setResUploadPct(pct));
+      setResUrl(uploaded.fileUrl);
+      setResFileKey(uploaded.key);
+      setResFileSize(uploaded.fileSize);
+      if (!resTitle.trim()) {
+        setResTitle(file.name.replace(/\.[^.]+$/, ""));
+      }
+      if (file.name.toLowerCase().endsWith(".pdf")) setResType("PDF");
+      else if (/\.(ppt|pptx)$/i.test(file.name)) setResType("PRESENTATION");
+      else if (/\.(doc|docx|txt)$/i.test(file.name)) setResType("DOCUMENT");
+      toast.success(`Study material "${file.name}" uploaded — click Attach to save`);
+    } catch (err: any) {
+      toast.error(err.message || "Study material upload failed");
+    } finally {
+      setResUploadPct(null);
+      e.target.value = "";
+    }
+  }
+
   async function handleAddResource(e: React.FormEvent) {
     e.preventDefault();
     if (!resTargetLesson) return;
@@ -187,15 +287,29 @@ export default function CourseBuilderPage() {
           title: resTitle,
           resourceType: resType,
           fileUrl: resUrl,
+          fileKey: resFileKey,
+          fileSize: resFileSize,
         }),
       });
-      toast.success("Resource attached");
+      toast.success("Study material attached to lesson");
       setResTargetLesson(null);
       setResTitle("");
       setResUrl("");
+      setResFileKey(null);
+      setResFileSize(null);
       loadCourse();
     } catch (err: any) {
       toast.error(err.message || "Failed to attach resource");
+    }
+  }
+
+  async function handleDeleteResource(resourceId: string) {
+    try {
+      await apiFetch(`/lessons/resources/${resourceId}`, { method: "DELETE" });
+      toast.success("Study material removed");
+      loadCourse();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to remove resource");
     }
   }
 
@@ -258,12 +372,24 @@ export default function CourseBuilderPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold">Thumbnail URL</label>
-                  <Input
-                    value={course.thumbnailUrl || ""}
-                    onChange={(e) => setCourse({ ...course, thumbnailUrl: e.target.value })}
-                    placeholder="https://..."
-                  />
+                  <label className="mb-1 block text-xs font-semibold">Thumbnail Image</label>
+                  <div className="flex gap-2">
+                    <Input
+                      value={course.thumbnailUrl || ""}
+                      onChange={(e) => setCourse({ ...course, thumbnailUrl: e.target.value })}
+                      placeholder="https://... or upload"
+                    />
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold hover:bg-muted">
+                      <Upload className="h-3.5 w-3.5" />
+                      {thumbUploading ? "..." : "Upload"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={handleThumbnailUpload}
+                      />
+                    </label>
+                  </div>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold">Description</label>
@@ -381,24 +507,45 @@ export default function CourseBuilderPage() {
                       onSubmit={handleAddLesson}
                       className="space-y-3 rounded-xl border border-brand-blue/30 bg-blue-50/40 p-4 dark:bg-blue-950/20"
                     >
-                      <p className="text-xs font-bold uppercase text-brand-blue">New Lesson</p>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <Input
-                          required
-                          value={lessonTitle}
-                          onChange={(e) => setLessonTitle(e.target.value)}
-                          placeholder="Lesson title"
-                        />
+                      <p className="text-xs font-bold uppercase text-brand-blue">
+                        New Lesson &amp; Recorded Class Upload
+                      </p>
+                      <Input
+                        required
+                        value={lessonTitle}
+                        onChange={(e) => setLessonTitle(e.target.value)}
+                        placeholder="Lesson title"
+                      />
+
+                      <div className="space-y-2 rounded-lg border border-border bg-card p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-semibold">
+                            Recorded Video Class (.mp4, .webm, .mov)
+                          </span>
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-blue px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                            <Upload className="h-3.5 w-3.5" />
+                            {videoUploadPct !== null
+                              ? `Uploading ${videoUploadPct}%`
+                              : "Upload Video File"}
+                            <input
+                              type="file"
+                              accept="video/mp4,video/webm,video/quicktime"
+                              className="hidden"
+                              onChange={handleNewLessonVideoFile}
+                            />
+                          </label>
+                        </div>
                         <Input
                           value={lessonVideoUrl}
                           onChange={(e) => setLessonVideoUrl(e.target.value)}
-                          placeholder="Video URL (https://...)"
+                          placeholder="Or paste external video URL (https://...)"
                         />
                       </div>
+
                       <Textarea
                         value={lessonDesc}
                         onChange={(e) => setLessonDesc(e.target.value)}
-                        placeholder="Lesson description"
+                        placeholder="Lesson description / notes"
                       />
                       <div className="flex flex-wrap items-center gap-4">
                         <Input
@@ -416,7 +563,7 @@ export default function CourseBuilderPage() {
                           />
                           Free Preview Lesson
                         </label>
-                        <Button type="submit" size="sm">
+                        <Button type="submit" size="sm" disabled={videoUploadPct !== null}>
                           Save Lesson
                         </Button>
                       </div>
@@ -431,8 +578,8 @@ export default function CourseBuilderPage() {
                         key={lesson.id}
                         className="rounded-xl border border-border p-3.5 text-sm"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Video className="h-4 w-4 text-brand-blue" />
                             <span className="font-semibold">{lesson.title}</span>
                             {lesson.isPreview ? (
@@ -440,8 +587,31 @@ export default function CourseBuilderPage() {
                                 Preview
                               </Badge>
                             ) : null}
+                            {lesson.videoUrl ? (
+                              <Badge variant="success" className="gap-1 text-[10px]">
+                                <CheckCircle2 className="h-3 w-3" /> Video Ready
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="text-[10px]">
+                                No Video
+                              </Badge>
+                            )}
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted">
+                              <Upload className="h-3.5 w-3.5 text-brand-blue" />
+                              {uploadingLessonId === lesson.id
+                                ? "Uploading..."
+                                : lesson.videoUrl
+                                  ? "Replace Video"
+                                  : "Upload Video"}
+                              <input
+                                type="file"
+                                accept="video/mp4,video/webm,video/quicktime"
+                                className="hidden"
+                                onChange={(e) => handleExistingLessonVideoUpload(lesson.id, e)}
+                              />
+                            </label>
                             <Button
                               size="sm"
                               variant="outline"
@@ -451,7 +621,7 @@ export default function CourseBuilderPage() {
                                 )
                               }
                             >
-                              <FileText className="h-3.5 w-3.5" /> + Resource
+                              <FileText className="h-3.5 w-3.5" /> + Study Material (PDF)
                             </Button>
                             <Button
                               size="sm"
@@ -464,11 +634,29 @@ export default function CourseBuilderPage() {
                         </div>
 
                         {lesson.resources.length > 0 ? (
-                          <div className="mt-2 flex flex-wrap gap-2 pl-6">
+                          <div className="mt-2.5 flex flex-wrap gap-2 pl-6">
                             {lesson.resources.map((r) => (
-                              <Badge key={r.id} variant="outline" className="text-[11px]">
-                                {r.resourceType}: {r.title}
-                              </Badge>
+                              <div
+                                key={r.id}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[11px]"
+                              >
+                                <a
+                                  href={r.fileUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="font-semibold text-brand-blue hover:underline"
+                                >
+                                  {r.resourceType}: {r.title}
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteResource(r.id)}
+                                  className="text-muted-foreground hover:text-destructive"
+                                  aria-label={`Remove ${r.title}`}
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
                             ))}
                           </div>
                         ) : null}
@@ -476,35 +664,59 @@ export default function CourseBuilderPage() {
                         {resTargetLesson === lesson.id ? (
                           <form
                             onSubmit={handleAddResource}
-                            className="mt-3 grid gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-12"
+                            className="mt-3 space-y-2.5 rounded-lg border border-border bg-muted/40 p-3"
                           >
-                            <Input
-                              required
-                              value={resTitle}
-                              onChange={(e) => setResTitle(e.target.value)}
-                              placeholder="Resource title"
-                              className="sm:col-span-4"
-                            />
-                            <Select
-                              value={resType}
-                              onChange={(e) => setResType(e.target.value)}
-                              className="sm:col-span-3"
-                            >
-                              <option value="PDF">PDF</option>
-                              <option value="DOCUMENT">Document</option>
-                              <option value="PRESENTATION">Slides</option>
-                              <option value="EXTERNAL_LINK">External Link</option>
-                            </Select>
-                            <Input
-                              required
-                              value={resUrl}
-                              onChange={(e) => setResUrl(e.target.value)}
-                              placeholder="https://..."
-                              className="sm:col-span-3"
-                            />
-                            <Button type="submit" size="sm" className="sm:col-span-2">
-                              Attach
-                            </Button>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-foreground">
+                                Upload Study Material (PDF, DOC, PPT, TXT, ZIP)
+                              </span>
+                              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                                <Upload className="h-3.5 w-3.5" />
+                                {resUploadPct !== null
+                                  ? `Uploading ${resUploadPct}%`
+                                  : "Choose PDF / File"}
+                                <input
+                                  type="file"
+                                  accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip"
+                                  className="hidden"
+                                  onChange={handleResourceFileUpload}
+                                />
+                              </label>
+                            </div>
+                            <div className="grid gap-2 sm:grid-cols-12">
+                              <Input
+                                required
+                                value={resTitle}
+                                onChange={(e) => setResTitle(e.target.value)}
+                                placeholder="Material title (e.g. Lecture Notes PDF)"
+                                className="sm:col-span-4"
+                              />
+                              <Select
+                                value={resType}
+                                onChange={(e) => setResType(e.target.value)}
+                                className="sm:col-span-3"
+                              >
+                                <option value="PDF">PDF</option>
+                                <option value="DOCUMENT">Document</option>
+                                <option value="PRESENTATION">Slides</option>
+                                <option value="EXTERNAL_LINK">External Link</option>
+                              </Select>
+                              <Input
+                                required
+                                value={resUrl}
+                                onChange={(e) => setResUrl(e.target.value)}
+                                placeholder="Uploaded URL or https://..."
+                                className="sm:col-span-3"
+                              />
+                              <Button
+                                type="submit"
+                                size="sm"
+                                className="sm:col-span-2"
+                                disabled={resUploadPct !== null}
+                              >
+                                Attach
+                              </Button>
+                            </div>
                           </form>
                         ) : null}
                       </div>

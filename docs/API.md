@@ -26,7 +26,7 @@ Base URL: `/api` (Health check: `GET /api/health`)
 - `GET /api/courses`, `GET /api/courses/:id`, `POST /api/courses`, `PATCH /api/courses/:id`, `DELETE /api/courses/:id`, `POST /api/courses/:id/submit`
 - `POST /api/courses/:id/modules`, `PATCH /api/modules/:id`, `DELETE /api/modules/:id`
 - `POST /api/lessons`, `PATCH /api/lessons/:id`, `DELETE /api/lessons/:id`, `POST /api/lessons/:id/resources`
-- `POST /api/uploads/presign`, `POST /api/uploads/mux`
+- `POST /api/uploads/presign`, `POST /api/uploads/direct`, `GET /api/uploads/files/:folder/:userId/:fileName`, `POST /api/uploads/mux`
 
 ## Enrollments, Payments & Learning
 - `POST /api/enrollments`, `GET /api/enrollments/my-courses`, `GET /api/enrollments/dashboard-overview`

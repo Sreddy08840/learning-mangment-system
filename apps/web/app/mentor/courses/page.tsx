@@ -288,7 +288,7 @@ export default function MentorCoursesPage() {
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/mentor/courses/${c.id}`}>
                     <Button size="sm" variant="outline">
-                      <Edit className="h-3.5 w-3.5" /> Course Builder
+                      <Edit className="h-3.5 w-3.5" /> Upload Videos / PDFs (Builder)
                     </Button>
                   </Link>
                   {c.status === "DRAFT" || c.status === "REJECTED" ? (

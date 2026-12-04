@@ -259,6 +259,13 @@ export const contactInquirySchema = z.object({
   message: z.string().trim().min(10).max(3000),
 });
 
+export const reviewSchema = z.object({
+  rating: z.coerce.number().int().min(1).max(5),
+  comment: z.string().trim().min(10, "Review must be at least 10 characters").max(1000),
+  reviewerRole: z.string().trim().min(2).max(100).optional(),
+  courseId: z.string().trim().min(1).optional().nullable(),
+});
+
 export const mentorApprovalActionSchema = z.object({
   notes: z.string().trim().max(1000).optional().nullable(),
 });
@@ -309,6 +316,19 @@ export const adminCreateMentorSchema = z.object({
 
 export const adminResetPasswordSchema = z.object({
   newPassword: passwordRule,
+});
+
+export const createReviewSchema = z.object({
+  reviewerName: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+  reviewerRole: z.string().trim().min(2).max(100).default("Learner"),
+  reviewerEmail: z.string().trim().email("Enter a valid email").toLowerCase().optional().or(z.literal("")),
+  courseId: z.string().min(1).optional().nullable().or(z.literal("")),
+  rating: z.coerce.number().int().min(1, "Rating must be 1 to 5").max(5, "Rating must be 1 to 5"),
+  comment: z.string().trim().min(10, "Review must be at least 10 characters").max(1500),
+});
+
+export const updateReviewFeatureSchema = z.object({
+  isFeatured: z.boolean(),
 });
 
 export const platformSettingsSchema = z.object({

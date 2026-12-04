@@ -32,9 +32,10 @@
     "**/*.ts",
     "**/*.tsx",
     ".next-mentor/types/**/*.ts",
+    ".next-student/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-student/types/**/*.ts"
+    ".next-admin/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

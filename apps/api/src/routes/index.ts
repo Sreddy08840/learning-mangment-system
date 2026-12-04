@@ -16,6 +16,7 @@ import chatRoutes, { messagesRouter } from "../modules/chat/chat.routes";
 import certificatesRoutes from "../modules/certificates/certificates.routes";
 import notificationsRoutes from "../modules/notifications/notifications.routes";
 import contactRoutes from "../modules/contact/contact.routes";
+import reviewRoutes from "../modules/reviews/reviews.routes";
 
 const router = Router();
 
@@ -49,5 +50,6 @@ router.use("/messages", messagesRouter);
 router.use("/certificates", certificatesRoutes);
 router.use("/notifications", notificationsRoutes);
 router.use("/contact", contactRoutes);
+router.use("/reviews", reviewRoutes);
 
 export default router;

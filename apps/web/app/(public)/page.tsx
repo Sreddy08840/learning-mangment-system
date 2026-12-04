@@ -13,6 +13,7 @@ import {
   MessageSquare,
   ShieldCheck,
   Sparkles,
+  Star,
   Users,
   Video,
 } from "lucide-react";
@@ -23,6 +24,8 @@ import { Skeleton } from "@/components/ui/states";
 import { CourseCard, type PublicCourseSummary } from "@/components/layout/course-card";
 import { DemoCertificatesSection } from "@/components/layout/demo-certificates-section";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/hooks/use-auth";
+import { toast } from "sonner";
 
 interface CategoryItem {
   id: string;
@@ -44,26 +47,70 @@ interface MentorItem {
   _count?: { coursesCreated: number };
 }
 
+interface PublicReview {
+  id: string;
+  reviewerName: string;
+  reviewerRole: string;
+  rating: number;
+  comment: string;
+  course?: { title: string } | null;
+}
+
 export default function HomePage() {
+  const { user } = useAuth();
   const [courses, setCourses] = useState<PublicCourseSummary[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [mentors, setMentors] = useState<MentorItem[]>([]);
+  const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewRole, setReviewRole] = useState("");
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
     Promise.all([
       apiFetch<PublicCourseSummary[]>("/courses?limit=6"),
       apiFetch<CategoryItem[]>("/categories"),
       apiFetch<MentorItem[]>("/mentors?limit=4"),
+      apiFetch<PublicReview[]>("/reviews?featured=true&limit=6"),
     ])
-      .then(([cRes, catRes, mRes]) => {
+      .then(([cRes, catRes, mRes, rRes]) => {
         setCourses(cRes.data || []);
         setCategories(catRes.data || []);
         setMentors(mRes.data || []);
+        setReviews(rRes.data || []);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  async function submitReview(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) {
+      toast.error("Please log in as a student to submit a review");
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      await apiFetch("/reviews", {
+        method: "POST",
+        body: JSON.stringify({
+          rating: reviewRating,
+          reviewerRole: reviewRole || "Learner",
+          comment: reviewComment,
+        }),
+      });
+      toast.success("Thank you! Your review is awaiting admin approval.");
+      setReviewRole("");
+      setReviewComment("");
+      setReviewRating(5);
+    } catch (err: any) {
+      toast.error(err.message || "Could not submit your review");
+    } finally {
+      setSubmittingReview(false);
+    }
+  }
 
   return (
     <div>
@@ -372,44 +419,116 @@ export default function HomePage() {
 
       {/* Testimonials & Stats */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="mx-auto mb-8 max-w-2xl text-center">
+          <p className="text-xs font-bold uppercase tracking-wider text-brand-blue">
+            Student Reviews
+          </p>
+          <h2 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
+            What learners say about Avigenx LMS
+          </h2>
+        </div>
         <div className="grid gap-6 lg:grid-cols-3">
-          {[
-            {
-              quote:
-                "The structured Next.js and PostgreSQL modules plus direct mentor code reviews helped me transition into a full-stack role.",
-              author: "Ananya Verma",
-              role: "Software Engineer Graduate",
-            },
-            {
-              quote:
-                "Live architecture sessions and graded assignments made complex distributed systems intuitive and practical.",
-              author: "Kabir Singh",
-              role: "Backend & AI Learner",
-            },
-            {
-              quote:
-                "As a mentor, Avigenx LMS gives me everything—course builder, quizzes, live classes, and real-time student chat—in one place.",
-              author: "Dr. Priya Nair",
-              role: "Principal Mentor, Avigenx Solutions",
-            },
-          ].map((t) => (
-            <Card key={t.author} className="bg-card">
+          {reviews.map((review) => (
+            <Card key={review.id} className="bg-card">
               <CardContent className="p-6">
-                <div className="mb-3 flex items-center gap-1 text-brand-cyan">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span className="text-xs font-semibold uppercase tracking-wide">
-                    Verified Story
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-1 text-amber-400">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`h-4 w-4 ${star <= review.rating ? "fill-current" : "text-muted"}`}
+                      />
+                    ))}
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-brand-cyan">
+                    <CheckCircle2 className="h-4 w-4" /> Verified
                   </span>
                 </div>
-                <p className="text-sm leading-relaxed text-foreground">&ldquo;{t.quote}&rdquo;</p>
+                <p className="text-sm leading-relaxed text-foreground">&ldquo;{review.comment}&rdquo;</p>
                 <div className="mt-4 border-t border-border pt-3">
-                  <p className="text-sm font-bold text-foreground">{t.author}</p>
-                  <p className="text-xs text-muted-foreground">{t.role}</p>
+                  <p className="text-sm font-bold text-foreground">{review.reviewerName}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {review.reviewerRole}
+                    {review.course?.title ? ` · ${review.course.title}` : ""}
+                  </p>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
+
+        {reviews.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            Approved student reviews will appear here.
+          </p>
+        ) : null}
+
+        <Card className="mt-8">
+          <CardContent className="p-6 sm:p-8">
+            {user?.role === "STUDENT" ? (
+              <form onSubmit={submitReview} className="grid gap-5 lg:grid-cols-12">
+                <div className="lg:col-span-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-brand-blue">
+                    Share Your Experience
+                  </p>
+                  <h3 className="mt-1 text-xl font-bold text-foreground">Write a review</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Reviews are checked by an administrator before appearing publicly.
+                  </p>
+                  <div className="mt-4 flex gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        aria-label={`Rate ${star} stars`}
+                        className="text-amber-400"
+                      >
+                        <Star className={`h-7 w-7 ${star <= reviewRating ? "fill-current" : "text-muted"}`} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-3 lg:col-span-8">
+                  <input
+                    value={reviewRole}
+                    onChange={(e) => setReviewRole(e.target.value)}
+                    placeholder="Your role (for example: Full-Stack Learner)"
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  />
+                  <textarea
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="Tell future learners about your experience..."
+                    minLength={10}
+                    maxLength={1000}
+                    rows={4}
+                    required
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  />
+                  <div className="flex justify-end">
+                    <Button type="submit" variant="accent" disabled={submittingReview}>
+                      {submittingReview ? "Submitting..." : "Submit Review"}
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            ) : (
+              <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                  <p className="text-xs font-bold uppercase text-brand-blue">Share Your Experience</p>
+                  <h3 className="mt-1 text-xl font-bold text-foreground">Have you studied with Avigenx?</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Sign in with a student account to submit a review.
+                  </p>
+                </div>
+                <Link href="/student/login">
+                  <Button variant="accent">Student Login</Button>
+                </Link>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Bottom CTA */}
         <div className="mt-14 rounded-3xl bg-gradient-to-r from-brand-navy to-brand-blue p-8 text-white sm:p-12">

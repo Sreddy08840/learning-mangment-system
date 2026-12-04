@@ -601,6 +601,47 @@ async function main() {
     });
   }
 
+  const reviewCount = await prisma.review.count();
+  if (reviewCount === 0) {
+    await prisma.review.createMany({
+      data: [
+        {
+          userId: student1.id,
+          courseId: course1.id,
+          reviewerName: "Ananya Verma",
+          reviewerRole: "Full-Stack Engineering Graduate",
+          rating: 5,
+          comment:
+            "The structured Next.js and PostgreSQL modules plus direct mentor code reviews helped me transition into a production full-stack role.",
+          status: "APPROVED",
+          isFeatured: true,
+        },
+        {
+          userId: student2.id,
+          courseId: course3.id,
+          reviewerName: "Kabir Singh",
+          reviewerRole: "Backend & AI Learner",
+          rating: 5,
+          comment:
+            "Live architecture sessions and graded assignments made complex distributed systems intuitive and practical.",
+          status: "APPROVED",
+          isFeatured: true,
+        },
+        {
+          userId: mentor1.id,
+          courseId: course2.id,
+          reviewerName: "Dr. Priya Nair",
+          reviewerRole: "Principal Mentor, Avigenx Solutions",
+          rating: 5,
+          comment:
+            "Avigenx LMS gives mentors and students one unified workspace for recorded lectures, PDF study materials, quizzes, and live coaching.",
+          status: "APPROVED",
+          isFeatured: true,
+        },
+      ],
+    });
+  }
+
   console.log("Seed completed successfully.");
   console.log("Demo credentials (password: Avigenx@123):");
   console.log("  Admin:   admin@avigenxsolutions.com");

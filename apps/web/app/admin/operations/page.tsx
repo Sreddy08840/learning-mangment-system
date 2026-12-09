@@ -46,6 +46,13 @@ export default function AdminOperationsPage() {
           requireCourseApproval: settings.requireCourseApproval,
           platformFeePercent: Number(settings.platformFeePercent),
           certificatePassMinPct: Number(settings.certificatePassMinPct),
+          autoApproveFormRegistrations: Boolean(settings.autoApproveFormRegistrations),
+          autoEnrollFreeCourses: settings.autoEnrollFreeCourses !== false,
+          requirePaymentForPaidCourses: settings.requirePaymentForPaidCourses !== false,
+          defaultTaxPercent: Number(settings.defaultTaxPercent || 0),
+          defaultInvoiceDueDays: Number(settings.defaultInvoiceDueDays || 7),
+          googleSheetId: settings.googleSheetId || null,
+          googleDriveFolderId: settings.googleDriveFolderId || null,
         }),
       });
       setSettings(res.data);
@@ -120,6 +127,70 @@ export default function AdminOperationsPage() {
                   />
                   <span>Require admin approval before course publishing</span>
                 </label>
+                <div className="border-t border-border pt-3 space-y-2.5">
+                  <p className="text-xs font-bold uppercase text-muted-foreground">
+                    Automated Enrollment & Billing Rules
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Default Tax %</label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={settings.defaultTaxPercent ?? 0}
+                        onChange={(e) =>
+                          setSettings({ ...settings, defaultTaxPercent: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Invoice Due Days</label>
+                      <Input
+                        type="number"
+                        value={settings.defaultInvoiceDueDays ?? 7}
+                        onChange={(e) =>
+                          setSettings({ ...settings, defaultInvoiceDueDays: e.target.value })
+                        }
+                      />
+                    </div>
+                  </div>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settings.autoApproveFormRegistrations)}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          autoApproveFormRegistrations: e.target.checked,
+                        })
+                      }
+                    />
+                    <span>Auto-approve incoming Google Form registrations</span>
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={settings.autoEnrollFreeCourses !== false}
+                      onChange={(e) =>
+                        setSettings({ ...settings, autoEnrollFreeCourses: e.target.checked })
+                      }
+                    />
+                    <span>Auto-enroll approved students in free courses</span>
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={settings.requirePaymentForPaidCourses !== false}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          requirePaymentForPaidCourses: e.target.checked,
+                        })
+                      }
+                    />
+                    <span>Require verified payment before paid course enrollment</span>
+                  </label>
+                </div>
                 <Button type="submit" disabled={saving}>
                   {saving ? "Saving..." : "Save Settings"}
                 </Button>

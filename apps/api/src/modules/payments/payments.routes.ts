@@ -3,6 +3,7 @@ import {
   CourseStatus,
   CourseType,
   EnrollmentStatus,
+  InvoiceStatus,
   NotificationType,
   PaymentStatus,
   Role,
@@ -13,6 +14,10 @@ import { env } from "../../config/env";
 import { authenticate, requireRole } from "../../middleware/auth";
 import { validateBody } from "../../middleware/validate";
 import { notifyUser } from "../../services/notification.service";
+import {
+  generateAndStoreDocuments,
+  syncRegistrationSheetStatus,
+} from "../../services/registration-pipeline.service";
 import {
   createRazorpayOrder,
   isRazorpayConfigured,
@@ -82,7 +87,47 @@ async function activatePaidEnrollment(params: {
       },
     });
 
-    return { payment: updatedPayment, enrollment, courseTitle: payment.course.title, alreadyProcessed: false };
+    // Also reconcile any pending StudentRegistration / Invoice for this student + course
+    let reconciledRegistrationId: string | null = null;
+    const pendingReg = await tx.studentRegistration.findFirst({
+      where: {
+        userId: payment.studentId,
+        courseId: payment.courseId,
+        invoiceStatus: { in: [InvoiceStatus.PENDING, InvoiceStatus.PARTIALLY_PAID] },
+      },
+      include: { invoice: true },
+    });
+    if (pendingReg) {
+      reconciledRegistrationId = pendingReg.id;
+      await tx.studentRegistration.update({
+        where: { id: pendingReg.id },
+        data: {
+          invoiceStatus: InvoiceStatus.PAID,
+          enrollmentId: enrollment.id,
+          enrollmentStatus: "ACTIVE",
+        },
+      });
+      if (pendingReg.invoice) {
+        await tx.invoice.update({
+          where: { id: pendingReg.invoice.id },
+          data: {
+            status: InvoiceStatus.PAID,
+            paidAmount: pendingReg.invoice.totalAmount,
+            paidAt: new Date(),
+            paymentMethod: "RAZORPAY",
+            paymentReference: params.razorpayPaymentId,
+          },
+        });
+      }
+    }
+
+    return {
+      payment: updatedPayment,
+      enrollment,
+      courseTitle: payment.course.title,
+      reconciledRegistrationId,
+      alreadyProcessed: false,
+    };
   });
 }
 
@@ -121,9 +166,26 @@ router.post(
         throw new ConflictError("You are already enrolled in this course");
       }
 
+      const pendingReg = await prisma.studentRegistration.findFirst({
+        where: {
+          userId: req.user!.id,
+          courseId: course.id,
+          invoiceStatus: { in: [InvoiceStatus.PENDING, InvoiceStatus.PARTIALLY_PAID] },
+        },
+        include: { invoice: true },
+      });
+
+      const payableAmount = pendingReg?.invoice
+        ? Math.max(0, Number(pendingReg.invoice.totalAmount) - Number(pendingReg.invoice.paidAmount))
+        : Number(course.price);
+
+      if (payableAmount <= 0) {
+        throw new BadRequestError("No remaining payable balance for this course");
+      }
+
       const receipt = `avx_${course.id.slice(0, 8)}_${Date.now()}`;
       const order = await createRazorpayOrder({
-        amountInInr: Number(course.price),
+        amountInInr: payableAmount,
         currency: course.currency || "INR",
         receipt,
         notes: {
@@ -137,7 +199,7 @@ router.post(
         data: {
           studentId: req.user!.id,
           courseId: course.id,
-          amount: course.price,
+          amount: payableAmount,
           currency: course.currency || "INR",
           status: PaymentStatus.CREATED,
           razorpayOrderId: order.id,
@@ -203,6 +265,10 @@ router.post(
       });
 
       if (!result.alreadyProcessed) {
+        if (result.reconciledRegistrationId) {
+          await generateAndStoreDocuments(result.reconciledRegistrationId).catch(() => undefined);
+          await syncRegistrationSheetStatus(result.reconciledRegistrationId).catch(() => undefined);
+        }
         await notifyUser({
           userId: req.user!.id,
           type: NotificationType.PAYMENT,
@@ -270,6 +336,10 @@ router.post("/webhook", async (req, res, next) => {
         });
 
         if (!result.alreadyProcessed) {
+          if (result.reconciledRegistrationId) {
+            await generateAndStoreDocuments(result.reconciledRegistrationId).catch(() => undefined);
+            await syncRegistrationSheetStatus(result.reconciledRegistrationId).catch(() => undefined);
+          }
           await notifyUser({
             userId: payment.studentId,
             type: NotificationType.PAYMENT,

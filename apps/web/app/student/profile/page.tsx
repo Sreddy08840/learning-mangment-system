@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { STUDENT_NAV_ITEMS } from "@/components/dashboards/student-nav";
@@ -9,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input, Textarea } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
-import { apiFetch } from "@/lib/api";
+import { API_BASE_URL, apiFetch, getStoredTokens } from "@/lib/api";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 
 export default function StudentProfilePage() {
@@ -21,6 +22,7 @@ export default function StudentProfilePage() {
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("");
   const [payments, setPayments] = useState<any[]>([]);
+  const [registrations, setRegistrations] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -35,7 +37,35 @@ export default function StudentProfilePage() {
     apiFetch<{ payments: any[] }>("/payments/my-history")
       .then((res) => setPayments(res.data?.payments || []))
       .catch(() => {});
+    apiFetch<any[]>("/registrations/my")
+      .then((res) => setRegistrations(res.data || []))
+      .catch(() => {});
   }, [user]);
+
+  async function downloadMyDoc(regId: string, kind: "offer-letter" | "invoice", fallback: string) {
+    try {
+      const { accessToken } = getStoredTokens();
+      const resp = await fetch(`${API_BASE_URL}/registrations/my/${regId}/${kind}`, {
+        headers: {
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          "x-portal-auth": "bearer",
+        },
+        credentials: "include",
+      });
+      if (!resp.ok) throw new Error("Could not download document");
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fallback;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      toast.error(err.message || "Download failed");
+    }
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -141,6 +171,68 @@ export default function StudentProfilePage() {
           </CardContent>
         </Card>
       </div>
+
+      {registrations.length > 0 ? (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Registrations, Offer Letters & Invoices</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {registrations.map((reg) => (
+              <div
+                key={reg.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4 text-xs"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-foreground">{reg.courseName}</span>
+                    <Badge variant="navy">{reg.studentCode}</Badge>
+                    <Badge
+                      variant={
+                        reg.registrationStatus === "APPROVED"
+                          ? "success"
+                          : reg.registrationStatus === "REJECTED"
+                            ? "destructive"
+                            : "warning"
+                      }
+                    >
+                      {reg.registrationStatus}
+                    </Badge>
+                  </div>
+                  <p className="text-muted-foreground">
+                    Duration: {reg.courseDuration} &middot; Offer No: {reg.offerLetterNumber || "—"} &middot; Invoice:{" "}
+                    {reg.invoiceNumber || "—"} ({reg.invoiceStatus})
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      downloadMyDoc(reg.id, "offer-letter", `Offer_Letter_${reg.studentCode}.pdf`)
+                    }
+                  >
+                    <FileText className="h-3.5 w-3.5" /> Offer Letter
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      downloadMyDoc(
+                        reg.id,
+                        "invoice",
+                        `Invoice_${reg.studentCode}_${reg.invoiceNumber || "INV"}.pdf`,
+                      )
+                    }
+                  >
+                    <Download className="h-3.5 w-3.5" /> Invoice
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
     </DashboardShell>
   );
 }

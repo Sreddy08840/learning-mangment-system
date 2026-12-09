@@ -1,5 +1,13 @@
+import dns from "node:dns";
+import net from "node:net";
 import dotenv from "dotenv";
 import path from "node:path";
+
+// Prevent Node 22 Happy Eyeballs IPv6 timeout on Windows dual-stack networks
+dns.setDefaultResultOrder("ipv4first");
+if (typeof net.setDefaultAutoSelectFamily === "function") {
+  net.setDefaultAutoSelectFamily(false);
+}
 
 dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
 dotenv.config();
@@ -56,6 +64,57 @@ export const env = {
 
   resendApiKey: process.env.RESEND_API_KEY || "",
   emailFrom: process.env.EMAIL_FROM || "Avigenx LMS <notifications@avigenxsolutions.com>",
+
+  // Optional SMTP fallback when Resend is not configured
+  smtpHost: process.env.SMTP_HOST || "",
+  smtpPort: Number(process.env.SMTP_PORT || 587),
+  smtpSecure: process.env.SMTP_SECURE === "true",
+  smtpUser: process.env.SMTP_USER || "",
+  smtpPass: process.env.SMTP_PASS || "",
+
+  // Google Forms / Sheets / Drive Automation
+  googleFormWebhookSecret: process.env.GOOGLE_FORM_WEBHOOK_SECRET || "",
+  googleServiceAccountEmail: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || "",
+  googleServiceAccountPrivateKey: (process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || "").replace(
+    /\\n/g,
+    "\n",
+  ),
+  googleServiceAccountJson: process.env.GOOGLE_SERVICE_ACCOUNT_JSON || "",
+  googleSpreadsheetId:
+    process.env.GOOGLE_SPREADSHEET_ID || "1DCjBA_CLASZtzE52lQ4GQd6hCkNHReIluWeOeRCZ6Nw",
+  googleSpreadsheetTabName: process.env.GOOGLE_SPREADSHEET_TAB_NAME || "Form Responses 1",
+  googleSpreadsheetGid: process.env.GOOGLE_SPREADSHEET_GID || "1197309852",
+  googleDriveFolderId:
+    process.env.GOOGLE_DRIVE_FOLDER_ID || "1aKTdb5SjV76qWxME0ISo-PuXUlry1BA-",
+  googleDriveAppsScriptUrl: process.env.GOOGLE_DRIVE_APPS_SCRIPT_URL || "",
+
+  // Mobile Notifications (Fast2SMS / MSG91 / WhatsApp Business Cloud API)
+  mobileNotificationProvider: (process.env.MOBILE_NOTIFICATION_PROVIDER || "NONE") as
+    | "NONE"
+    | "FAST2SMS"
+    | "MSG91"
+    | "WHATSAPP_CLOUD",
+  fast2smsApiKey: process.env.FAST2SMS_API_KEY || "",
+  msg91AuthKey: process.env.MSG91_AUTH_KEY || "",
+  msg91SenderId: process.env.MSG91_SENDER_ID || "AVIGEN",
+  msg91TemplateId: process.env.MSG91_TEMPLATE_ID || "",
+  whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || "",
+  whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN || "",
+  requireMobileOtpOnActivation: process.env.REQUIRE_MOBILE_OTP_ON_ACTIVATION === "true",
+  requireEmailOtpOnActivation: process.env.REQUIRE_EMAIL_OTP_ON_ACTIVATION !== "false",
+
+  // Company / Document Generation Branding
+  companyAddress:
+    process.env.AVIGENX_COMPANY_ADDRESS || "Avigenx Solutions, Bengaluru, Karnataka, India",
+  companyPhone: process.env.AVIGENX_COMPANY_PHONE || "+91-80-4000-1200",
+  companyWebsite: process.env.AVIGENX_COMPANY_WEBSITE || "https://avigenxsolutions.com",
+  companyGstin: process.env.AVIGENX_GSTIN || "",
+  signatoryName: process.env.AVIGENX_SIGNATORY_NAME || "Aarav Mehta",
+  signatoryTitle:
+    process.env.AVIGENX_SIGNATORY_TITLE || "Director – Academic & Training Operations",
+  paymentInstructions:
+    process.env.AVIGENX_PAYMENT_INSTRUCTIONS ||
+    "Complete payment securely via your Avigenx LMS Student Portal (Razorpay) or NEFT/UPI using your Invoice Number as reference.",
 
   zoomAccountId: process.env.ZOOM_ACCOUNT_ID || "",
   zoomClientId: process.env.ZOOM_CLIENT_ID || "",

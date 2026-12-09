@@ -22,7 +22,10 @@ avigenx-lms/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── API.md
+│   ├── AUTOMATED_ENROLLMENT_SYSTEM.md
 │   └── DEPLOYMENT.md
+├── scripts/
+│   └── google-apps-script/Code.gs
 ├── .env.example
 ├── DEVELOPMENT_STATUS.md
 └── package.json

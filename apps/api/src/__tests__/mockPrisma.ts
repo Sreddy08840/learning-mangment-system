@@ -40,10 +40,24 @@ export function createInMemoryPrisma() {
         platformFeePercent: 10,
         certificatePassMinPct: 60,
         maintenanceMode: false,
+        autoApproveFormRegistrations: false,
+        autoEnrollFreeCourses: true,
+        requirePaymentForPaidCourses: true,
+        defaultTaxPercent: 0,
+        defaultInvoiceDueDays: 7,
+        googleSheetId: null,
+        googleDriveFolderId: null,
         updatedAt: new Date(),
       },
     ],
     contactInquiry: [],
+    review: [],
+    domainCourseMapping: [],
+    studentRegistration: [],
+    invoice: [],
+    accountActivationToken: [],
+    otpVerification: [],
+    automationDeliveryLog: [],
   };
 
   function matchWhere(row: any, where: any): boolean {
@@ -87,8 +101,12 @@ export function createInMemoryPrisma() {
       if (val && typeof val === "object" && !Array.isArray(val) && !(val instanceof Date)) {
         const vObj = val as any;
         if ("in" in vObj && !vObj.in.includes(row[key])) return false;
-        if ("not" in vObj && row[key] === vObj.not) return false;
+        if ("not" in vObj) {
+          if (vObj.not === null && (row[key] === null || row[key] === undefined)) return false;
+          if (vObj.not !== null && row[key] === vObj.not) return false;
+        }
         if ("gte" in vObj && new Date(row[key]) < new Date(vObj.gte)) return false;
+        if ("lte" in vObj && new Date(row[key]) > new Date(vObj.lte)) return false;
         if (
           "contains" in vObj &&
           !String(row[key] || "")
@@ -97,6 +115,10 @@ export function createInMemoryPrisma() {
         ) {
           return false;
         }
+        continue;
+      }
+      if (val === null) {
+        if (row[key] !== null && row[key] !== undefined) return false;
         continue;
       }
       if (row[key] !== val) return false;
@@ -259,6 +281,44 @@ export function createInMemoryPrisma() {
     if (table === "liveClass" && include.course) {
       copy.course = db.course.find((c) => c.id === row.courseId) || null;
     }
+    if (table === "domainCourseMapping" && include.course) {
+      copy.course = hydrate("course", db.course.find((c) => c.id === row.courseId), include.course.include);
+    }
+    if (table === "studentRegistration") {
+      if (include.course) {
+        copy.course = db.course.find((c) => c.id === row.courseId) || null;
+      }
+      if (include.invoice) {
+        copy.invoice = db.invoice.find((inv) => inv.registrationId === row.id) || null;
+      }
+      if (include.user) {
+        copy.user = hydrate("user", db.user.find((u) => u.id === row.userId), include.user);
+      }
+      if (include.deliveryLogs) {
+        copy.deliveryLogs = db.automationDeliveryLog
+          .filter((l) => l.registrationId === row.id)
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      }
+    }
+    if (table === "invoice") {
+      if (include.registration) {
+        copy.registration = db.studentRegistration.find((r) => r.id === row.registrationId) || null;
+      }
+      if (include.student) {
+        copy.student = db.user.find((u) => u.id === row.studentId) || null;
+      }
+      if (include.course) {
+        copy.course = db.course.find((c) => c.id === row.courseId) || null;
+      }
+    }
+    if (table === "accountActivationToken") {
+      if (include.user) {
+        copy.user = hydrate("user", db.user.find((u) => u.id === row.userId), include.user.include);
+      }
+      if (include.registration) {
+        copy.registration = db.studentRegistration.find((r) => r.id === row.registrationId) || null;
+      }
+    }
     return copy;
   }
 
@@ -268,9 +328,21 @@ export function createInMemoryPrisma() {
         const row = resolveUnique(table, where);
         return hydrate(table, row, include || (select ? select : undefined));
       },
-      findFirst: async ({ where, include, select }: any = {}) => {
-        const row = db[table].find((r) => matchWhere(r, where));
-        return hydrate(table, row, include || select);
+      findFirst: async ({ where, include, select, orderBy }: any = {}) => {
+        let rows = db[table].filter((r) => matchWhere(r, where));
+        if (orderBy && typeof orderBy === "object") {
+          const [field, dir] = Object.entries(orderBy)[0] || [];
+          if (field) {
+            if (dir === "desc") rows = rows.slice().reverse();
+            rows = rows.sort((a, b) => {
+              const av = a[field] instanceof Date ? a[field].getTime() : a[field];
+              const bv = b[field] instanceof Date ? b[field].getTime() : b[field];
+              if (av === bv) return 0;
+              return dir === "desc" ? (bv > av ? 1 : -1) : av > bv ? 1 : -1;
+            });
+          }
+        }
+        return hydrate(table, rows[0], include || select);
       },
       findMany: async ({ where, include, select, take, skip }: any = {}) => {
         let rows = db[table].filter((r) => matchWhere(r, where));
@@ -296,7 +368,7 @@ export function createInMemoryPrisma() {
       },
       create: async ({ data, include, select }: any) => {
         const now = new Date();
-        const { mentorProfile, studentProfile, questions, lessons, ...rest } = data;
+        const { mentorProfile, studentProfile, questions, lessons, invoice, ...rest } = data;
         const row: any = {
           id: rest.id || cid(table.slice(0, 3)),
           createdAt: now,
@@ -315,6 +387,25 @@ export function createInMemoryPrisma() {
         if (table === "certificate") row.issuedAt = now;
         if (table === "quizAttempt") row.submittedAt = now;
         if (table === "submission") row.submittedAt = now;
+        if (table === "invoice") row.issuedAt = row.issuedAt || now;
+        if (table === "otpVerification") {
+          row.attempts = row.attempts ?? 0;
+          row.verifiedAt = row.verifiedAt ?? null;
+        }
+        if (table === "accountActivationToken") {
+          row.usedAt = row.usedAt ?? null;
+        }
+        if (table === "studentRegistration") {
+          row.registrationStatus = row.registrationStatus || "PENDING";
+          row.lmsAccountStatus = row.lmsAccountStatus || "PENDING_CREATION";
+          row.enrollmentStatus = row.enrollmentStatus || "PENDING";
+          row.offerLetterStatus = row.offerLetterStatus || "PENDING";
+          row.invoiceStatus = row.invoiceStatus || "PENDING";
+          row.invoiceDocStatus = row.invoiceDocStatus || "PENDING";
+          row.emailDeliveryStatus = row.emailDeliveryStatus || "PENDING";
+          row.smsDeliveryStatus = row.smsDeliveryStatus || "PENDING";
+          row.sheetSyncStatus = row.sheetSyncStatus || "PENDING";
+        }
         db[table].push(row);
 
         if (table === "user" && mentorProfile?.create) {
@@ -329,6 +420,16 @@ export function createInMemoryPrisma() {
         }
         if (table === "user" && studentProfile?.create) {
           db.studentProfile.push({ id: cid("sp"), userId: row.id, skills: [], ...studentProfile.create });
+        }
+        if (table === "studentRegistration" && invoice?.create) {
+          db.invoice.push({
+            id: cid("inv"),
+            registrationId: row.id,
+            issuedAt: now,
+            createdAt: now,
+            updatedAt: now,
+            ...invoice.create,
+          });
         }
         if (table === "quiz" && questions?.create) {
           for (const q of questions.create) {

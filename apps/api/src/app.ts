@@ -33,6 +33,7 @@ export function createApp() {
         "x-file-name",
         "x-razorpay-signature",
         "x-razorpay-event-id",
+        "x-avigenx-signature",
       ],
     }),
   );

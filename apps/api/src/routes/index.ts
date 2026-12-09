@@ -17,6 +17,7 @@ import certificatesRoutes from "../modules/certificates/certificates.routes";
 import notificationsRoutes from "../modules/notifications/notifications.routes";
 import contactRoutes from "../modules/contact/contact.routes";
 import reviewRoutes from "../modules/reviews/reviews.routes";
+import registrationsRoutes from "../modules/registrations/registrations.routes";
 
 const router = Router();
 
@@ -51,5 +52,6 @@ router.use("/certificates", certificatesRoutes);
 router.use("/notifications", notificationsRoutes);
 router.use("/contact", contactRoutes);
 router.use("/reviews", reviewRoutes);
+router.use("/registrations", registrationsRoutes);
 
 export default router;

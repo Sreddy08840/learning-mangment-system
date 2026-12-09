@@ -1,12 +1,38 @@
+import crypto from "node:crypto";
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { AccountStatus, MentorApprovalStatus, Role } from "@prisma/client";
-import { loginSchema, refreshSchema, registerSchema } from "@avigenx/shared";
+import {
+  AccountStatus,
+  LmsAccountStatus,
+  MentorApprovalStatus,
+  OtpPurpose,
+  Role,
+} from "@prisma/client";
+import {
+  activateAccountSchema,
+  loginSchema,
+  refreshSchema,
+  registerSchema,
+  sendActivationOtpSchema,
+  verifyActivationOtpSchema,
+} from "@avigenx/shared";
 import { prisma } from "../../config/prisma";
 import { env } from "../../config/env";
 import { validateBody } from "../../middleware/validate";
 import { authRateLimiter } from "../../middleware/rateLimit";
-import { ConflictError, ForbiddenError, UnauthorizedError } from "../../utils/errors";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+} from "../../utils/errors";
+import {
+  evaluateAndApplyEnrollmentRule,
+  sendOtpForActivation,
+  syncRegistrationSheetStatus,
+} from "../../services/registration-pipeline.service";
+import { isMobileNotificationConfigured } from "../../services/mobile-notification.service";
 import {
   generateRandomId,
   hashToken,
@@ -320,5 +346,346 @@ router.post("/logout", async (req, res, next) => {
     next(err);
   }
 });
+
+// ============================================================================
+// STUDENT ACCOUNT ACTIVATION & OTP VERIFICATION
+// ============================================================================
+
+function sha256Hex(v: string): string {
+  return crypto.createHash("sha256").update(v).digest("hex");
+}
+
+function maskEmail(email: string): string {
+  const [user, domain] = email.split("@");
+  if (!user || !domain) return email;
+  const visible = user.slice(0, Math.min(2, user.length));
+  return `${visible}${"*".repeat(Math.max(2, user.length - visible.length))}@${domain}`;
+}
+
+function maskPhone(phone?: string | null): string | null {
+  if (!phone) return null;
+  if (phone.length <= 4) return "****";
+  return `${"*".repeat(phone.length - 4)}${phone.slice(-4)}`;
+}
+
+router.get("/activation/:token", async (req, res, next) => {
+  try {
+    const rawToken = String(req.params.token || "").trim();
+    if (!rawToken) throw new BadRequestError("Activation token is required");
+
+    const record = await prisma.accountActivationToken.findUnique({
+      where: { tokenHash: sha256Hex(rawToken) },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+            studentCode: true,
+            phone: true,
+            status: true,
+            emailVerifiedAt: true,
+            phoneVerifiedAt: true,
+          },
+        },
+        registration: {
+          select: {
+            id: true,
+            studentCode: true,
+            courseName: true,
+            courseDuration: true,
+            mobileNumber: true,
+          },
+        },
+      },
+    });
+
+    if (!record) {
+      throw new NotFoundError("Invalid activation link");
+    }
+    if (record.usedAt) {
+      throw new BadRequestError("This activation link has already been used. Please sign in.");
+    }
+    if (record.expiresAt < new Date()) {
+      throw new BadRequestError("This activation link has expired. Contact Avigenx Support to resend.");
+    }
+
+    const mobileConfig = isMobileNotificationConfigured();
+    const phone = record.registration?.mobileNumber || record.user.phone;
+
+    return sendSuccess(res, {
+      fullName: record.user.fullName,
+      email: record.user.email,
+      maskedEmail: maskEmail(record.user.email),
+      maskedPhone: maskPhone(phone),
+      hasMobile: Boolean(phone),
+      mobileOtpAvailable: Boolean(phone && mobileConfig.configured),
+      requireEmailOtp: env.requireEmailOtpOnActivation,
+      requireMobileOtp: Boolean(
+        env.requireMobileOtpOnActivation && phone && mobileConfig.configured,
+      ),
+      studentCode: record.user.studentCode || record.registration?.studentCode || null,
+      courseName: record.registration?.courseName || null,
+      courseDuration: record.registration?.courseDuration || null,
+      expiresAt: record.expiresAt,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post(
+  "/otp/send",
+  authRateLimiter,
+  validateBody(sendActivationOtpSchema),
+  async (req, res, next) => {
+    try {
+      const result = await sendOtpForActivation({
+        rawToken: req.body.token,
+        channel: req.body.channel,
+      });
+      return sendSuccess(
+        res,
+        result,
+        result.sent
+          ? `${req.body.channel} OTP sent successfully`
+          : result.reason || "OTP delivery unavailable",
+      );
+    } catch (err: any) {
+      if (err instanceof Error && err.message.includes("Invalid or expired")) {
+        return next(new BadRequestError(err.message));
+      }
+      if (err instanceof Error && err.message.includes("No mobile number")) {
+        return next(new BadRequestError(err.message));
+      }
+      next(err);
+    }
+  },
+);
+
+router.post(
+  "/otp/verify",
+  authRateLimiter,
+  validateBody(verifyActivationOtpSchema),
+  async (req, res, next) => {
+    try {
+      const tokenRecord = await prisma.accountActivationToken.findUnique({
+        where: { tokenHash: sha256Hex(req.body.token) },
+        include: { user: true },
+      });
+      if (!tokenRecord || tokenRecord.usedAt || tokenRecord.expiresAt < new Date()) {
+        throw new BadRequestError("Invalid or expired activation token");
+      }
+
+      const purpose =
+        req.body.channel === "EMAIL"
+          ? OtpPurpose.EMAIL_ACTIVATION
+          : OtpPurpose.MOBILE_ACTIVATION;
+
+      const latestOtp = await prisma.otpVerification.findFirst({
+        where: {
+          userId: tokenRecord.userId,
+          purpose,
+          verifiedAt: null,
+          expiresAt: { gte: new Date() },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+
+      if (!latestOtp) {
+        throw new BadRequestError("No active OTP found. Please request a new OTP.");
+      }
+      if (latestOtp.attempts >= 5) {
+        throw new BadRequestError("Maximum OTP attempts exceeded. Request a new OTP.");
+      }
+
+      if (latestOtp.codeHash !== sha256Hex(req.body.otp)) {
+        await prisma.otpVerification.update({
+          where: { id: latestOtp.id },
+          data: { attempts: latestOtp.attempts + 1 },
+        });
+        throw new BadRequestError("Incorrect OTP code");
+      }
+
+      await prisma.otpVerification.update({
+        where: { id: latestOtp.id },
+        data: { verifiedAt: new Date() },
+      });
+
+      return sendSuccess(res, { verified: true, channel: req.body.channel }, "OTP verified");
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  "/activate",
+  authRateLimiter,
+  validateBody(activateAccountSchema),
+  async (req, res, next) => {
+    try {
+      const { token, password, emailOtp, mobileOtp } = req.body;
+      const tokenRecord = await prisma.accountActivationToken.findUnique({
+        where: { tokenHash: sha256Hex(token) },
+        include: {
+          user: { include: { mentorProfile: { select: { approvalStatus: true } } } },
+          registration: true,
+        },
+      });
+
+      if (!tokenRecord) {
+        throw new NotFoundError("Invalid activation token");
+      }
+      if (tokenRecord.usedAt) {
+        throw new BadRequestError("This account has already been activated. Please sign in.");
+      }
+      if (tokenRecord.expiresAt < new Date()) {
+        throw new BadRequestError("Activation token has expired.");
+      }
+
+      // Verify Email OTP if required
+      if (env.requireEmailOtpOnActivation) {
+        const alreadyVerified = await prisma.otpVerification.findFirst({
+          where: {
+            userId: tokenRecord.userId,
+            purpose: OtpPurpose.EMAIL_ACTIVATION,
+            verifiedAt: { not: null },
+            expiresAt: { gte: new Date(Date.now() - 30 * 60 * 1000) },
+          },
+          orderBy: { verifiedAt: "desc" },
+        });
+
+        if (!alreadyVerified) {
+          if (!emailOtp) {
+            throw new BadRequestError("6-digit Email OTP is required to activate your account.");
+          }
+          const latestEmailOtp = await prisma.otpVerification.findFirst({
+            where: {
+              userId: tokenRecord.userId,
+              purpose: OtpPurpose.EMAIL_ACTIVATION,
+              verifiedAt: null,
+              expiresAt: { gte: new Date() },
+            },
+            orderBy: { createdAt: "desc" },
+          });
+          if (!latestEmailOtp) {
+            throw new BadRequestError("Email OTP expired. Please request a new OTP.");
+          }
+          if (latestEmailOtp.attempts >= 5) {
+            throw new BadRequestError("Maximum email OTP attempts exceeded. Request a new OTP.");
+          }
+          if (latestEmailOtp.codeHash !== sha256Hex(emailOtp)) {
+            await prisma.otpVerification.update({
+              where: { id: latestEmailOtp.id },
+              data: { attempts: latestEmailOtp.attempts + 1 },
+            });
+            throw new BadRequestError("Invalid Email OTP.");
+          }
+          await prisma.otpVerification.update({
+            where: { id: latestEmailOtp.id },
+            data: { verifiedAt: new Date() },
+          });
+        }
+      }
+
+      // Verify Mobile OTP if configured and required
+      const mobileConfig = isMobileNotificationConfigured();
+      const phone = tokenRecord.registration?.mobileNumber || tokenRecord.user.phone;
+      let mobileVerified = false;
+      if (env.requireMobileOtpOnActivation && phone && mobileConfig.configured) {
+        const verifiedMob = await prisma.otpVerification.findFirst({
+          where: {
+            userId: tokenRecord.userId,
+            purpose: OtpPurpose.MOBILE_ACTIVATION,
+            verifiedAt: { not: null },
+            expiresAt: { gte: new Date(Date.now() - 30 * 60 * 1000) },
+          },
+        });
+        if (!verifiedMob) {
+          if (!mobileOtp) {
+            throw new BadRequestError("6-digit Mobile OTP is required.");
+          }
+          const latestMobOtp = await prisma.otpVerification.findFirst({
+            where: {
+              userId: tokenRecord.userId,
+              purpose: OtpPurpose.MOBILE_ACTIVATION,
+              verifiedAt: null,
+              expiresAt: { gte: new Date() },
+            },
+            orderBy: { createdAt: "desc" },
+          });
+          if (!latestMobOtp || latestMobOtp.codeHash !== sha256Hex(mobileOtp)) {
+            throw new BadRequestError("Invalid or expired Mobile OTP.");
+          }
+          await prisma.otpVerification.update({
+            where: { id: latestMobOtp.id },
+            data: { verifiedAt: new Date() },
+          });
+        }
+        mobileVerified = true;
+      }
+
+      const passwordHash = await bcrypt.hash(password, 12);
+
+      const updatedUser = await prisma.user.update({
+        where: { id: tokenRecord.userId },
+        data: {
+          passwordHash,
+          status: AccountStatus.ACTIVE,
+          emailVerifiedAt: new Date(),
+          ...(mobileVerified ? { phoneVerifiedAt: new Date() } : {}),
+        },
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          studentCode: true,
+          role: true,
+          status: true,
+          avatarUrl: true,
+          mentorProfile: { select: { approvalStatus: true } },
+        },
+      });
+
+      await prisma.accountActivationToken.update({
+        where: { id: tokenRecord.id },
+        data: { usedAt: new Date() },
+      });
+
+      if (tokenRecord.registrationId) {
+        await prisma.studentRegistration.update({
+          where: { id: tokenRecord.registrationId },
+          data: { lmsAccountStatus: LmsAccountStatus.ACTIVE },
+        });
+        await evaluateAndApplyEnrollmentRule(tokenRecord.registrationId).catch(() => undefined);
+        await syncRegistrationSheetStatus(tokenRecord.registrationId).catch(() => undefined);
+      }
+
+      const { accessToken, refreshToken } = await issueSessionTokens({
+        user: updatedUser,
+        userAgent: req.headers["user-agent"],
+        ipAddress: req.ip,
+      });
+
+      setAuthCookies(res, accessToken, refreshToken);
+
+      return sendSuccess(
+        res,
+        {
+          user: {
+            ...updatedUser,
+            mentorApprovalStatus: updatedUser.mentorProfile?.approvalStatus ?? null,
+          },
+          accessToken,
+          refreshToken,
+        },
+        "LMS account activated successfully! Welcome to Avigenx Solutions.",
+      );
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 export default router;

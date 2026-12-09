@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CreditCard,
+  FileCheck2,
   GraduationCap,
   LayoutDashboard,
   Settings,
@@ -11,6 +12,7 @@ import type { SidebarNavItem } from "@/components/layout/dashboard-shell";
 
 export const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin/registrations", label: "Registrations", icon: FileCheck2 },
   { href: "/admin/mentors", label: "Mentors", icon: UserCheck },
   { href: "/admin/students", label: "Students", icon: GraduationCap },
   { href: "/admin/courses", label: "Courses & Categories", icon: BookOpen },

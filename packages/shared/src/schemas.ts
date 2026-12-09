@@ -340,6 +340,13 @@ export const platformSettingsSchema = z.object({
   platformFeePercent: z.coerce.number().min(0).max(50).optional(),
   certificatePassMinPct: z.coerce.number().int().min(1).max(100).optional(),
   maintenanceMode: z.boolean().optional(),
+  autoApproveFormRegistrations: z.boolean().optional(),
+  autoEnrollFreeCourses: z.boolean().optional(),
+  requirePaymentForPaidCourses: z.boolean().optional(),
+  defaultTaxPercent: z.coerce.number().min(0).max(50).optional(),
+  defaultInvoiceDueDays: z.coerce.number().int().min(1).max(90).optional(),
+  googleSheetId: z.string().trim().max(120).optional().nullable(),
+  googleDriveFolderId: z.string().trim().max(120).optional().nullable(),
 });
 
 export const presignUploadSchema = z.object({
@@ -347,4 +354,99 @@ export const presignUploadSchema = z.object({
   contentType: z.string().trim().min(3).max(100),
   fileSize: z.coerce.number().int().min(1).max(500 * 1024 * 1024),
   folder: z.enum(["thumbnails", "resources", "submissions", "avatars", "videos"]).default("resources"),
+});
+
+// ============================================================================
+// AUTOMATED REGISTRATION, ACTIVATION, INVOICE & DOMAIN MAPPING SCHEMAS
+// ============================================================================
+
+export const googleFormWebhookSchema = z.object({
+  idempotencyKey: z.string().trim().min(4).max(200).optional(),
+  responseId: z.string().trim().max(200).optional(),
+  sheetRowNumber: z.coerce.number().int().min(1).optional(),
+  submittedAt: z.string().trim().optional(),
+  namedValues: z.record(z.string(), z.unknown()).optional(),
+  fields: z.record(z.string(), z.unknown()).optional(),
+  // Optional direct normalized fields (for manual/API submissions)
+  fullName: z.string().trim().max(150).optional(),
+  email: z.string().trim().max(180).optional(),
+  mobileNumber: z.string().trim().max(30).optional(),
+  whatsappNumber: z.string().trim().max(30).optional(),
+  rollNumber: z.string().trim().max(60).optional(),
+  collegeName: z.string().trim().max(200).optional(),
+  collegeType: z.string().trim().max(80).optional(),
+  qualification: z.string().trim().max(160).optional(),
+  address: z.string().trim().max(500).optional(),
+  domain: z.string().trim().max(160).optional(),
+  courseName: z.string().trim().max(180).optional(),
+  courseDuration: z.string().trim().max(80).optional(),
+  startDate: z.string().trim().max(60).optional(),
+  paymentDetails: z.string().trim().max(500).optional(),
+  notificationConsent: z.union([z.boolean(), z.string()]).optional(),
+});
+
+export const adminCreateRegistrationSchema = z.object({
+  fullName: z.string().trim().min(2, "Full name is required").max(150),
+  email: z.string().trim().email("Valid email is required").toLowerCase(),
+  mobileNumber: z.string().trim().max(30).optional().nullable(),
+  whatsappNumber: z.string().trim().max(30).optional().nullable(),
+  rollNumber: z.string().trim().max(60).optional().nullable(),
+  collegeName: z.string().trim().max(200).optional().nullable(),
+  collegeType: z.string().trim().max(80).optional().nullable(),
+  qualification: z.string().trim().max(160).optional().nullable(),
+  address: z.string().trim().max(500).optional().nullable(),
+  domainSelected: z.string().trim().min(2).max(160),
+  courseId: z.string().trim().min(1).optional().nullable(),
+  courseDuration: z.string().trim().min(1).max(80).default("2 Months"),
+  startDate: z.string().trim().optional().nullable(),
+  paymentDetails: z.string().trim().max(500).optional().nullable(),
+  notificationConsent: z.boolean().default(true),
+  autoApprove: z.boolean().default(false),
+});
+
+export const rejectRegistrationSchema = z.object({
+  reason: z.string().trim().min(3, "Rejection reason is required").max(1000),
+});
+
+export const updateInvoiceStatusSchema = z.object({
+  status: z.enum(["PENDING", "PARTIALLY_PAID", "PAID", "CANCELLED"]),
+  paidAmount: z.coerce.number().min(0).max(10000000).optional(),
+  discountAmount: z.coerce.number().min(0).max(10000000).optional(),
+  taxPercent: z.coerce.number().min(0).max(50).optional(),
+  paymentMethod: z.string().trim().max(80).optional().nullable(),
+  paymentReference: z.string().trim().max(160).optional().nullable(),
+  notes: z.string().trim().max(1000).optional().nullable(),
+  enrollStudentIfPaid: z.boolean().default(true),
+});
+
+export const updateRegistrationEnrollmentSchema = z.object({
+  enrollmentStatus: z.enum(["ACTIVE", "COMPLETED", "CANCELLED", "PENDING"]),
+  courseId: z.string().min(1).optional(),
+});
+
+export const domainCourseMappingSchema = z.object({
+  domainLabel: z.string().trim().min(2).max(160),
+  courseId: z.string().min(1).optional().nullable(),
+  defaultDurationMonths: z.coerce.number().int().min(1).max(48).optional().nullable(),
+  defaultFee: z.coerce.number().min(0).max(10000000).optional().nullable(),
+  taxPercent: z.coerce.number().min(0).max(50).optional().nullable(),
+  isActive: z.boolean().default(true),
+});
+
+export const activateAccountSchema = z.object({
+  token: z.string().trim().min(16, "Activation token is required"),
+  password: passwordRule,
+  emailOtp: z.string().trim().regex(/^\d{6}$/, "6-digit email OTP is required").optional(),
+  mobileOtp: z.string().trim().regex(/^\d{6}$/, "6-digit mobile OTP is required").optional(),
+});
+
+export const sendActivationOtpSchema = z.object({
+  token: z.string().trim().min(16),
+  channel: z.enum(["EMAIL", "MOBILE"]),
+});
+
+export const verifyActivationOtpSchema = z.object({
+  token: z.string().trim().min(16),
+  channel: z.enum(["EMAIL", "MOBILE"]),
+  otp: z.string().trim().regex(/^\d{6}$/, "OTP must be 6 digits"),
 });

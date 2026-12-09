@@ -100,6 +100,9 @@ enum NotificationType {
   CHAT_MESSAGE
   COURSE_COMPLETION
   CERTIFICATE
+  REGISTRATION
+  OFFER_LETTER
+  INVOICE
   SYSTEM
 }
 
@@ -109,28 +112,73 @@ enum ReviewStatus {
   REJECTED
 }
 
+enum RegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DocumentGenStatus {
+  PENDING
+  GENERATED
+  UPLOADED
+  FAILED
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum InvoiceStatus {
+  PENDING
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum LmsAccountStatus {
+  PENDING_CREATION
+  PENDING_ACTIVATION
+  ACTIVE
+  LINKED_EXISTING
+  FAILED
+}
+
+enum OtpPurpose {
+  EMAIL_ACTIVATION
+  MOBILE_ACTIVATION
+}
+
 // ============================================================================
 // CORE USERS & AUTHENTICATION
 // ============================================================================
 
 model User {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  passwordHash String
-  fullName     String
-  role         Role          @default(STUDENT)
-  status       AccountStatus @default(ACTIVE)
-  avatarUrl    String?
-  phone        String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id              String        @id @default(cuid())
+  email           String        @unique
+  passwordHash    String
+  fullName        String
+  studentCode     String?       @unique
+  role            Role          @default(STUDENT)
+  status          AccountStatus @default(ACTIVE)
+  avatarUrl       String?
+  phone           String?
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   // Profiles
   mentorProfile  MentorProfile?
   studentProfile StudentProfile?
 
-  // Auth
-  refreshTokens RefreshToken[]
+  // Auth & Activation
+  refreshTokens    RefreshToken[]
+  activationTokens AccountActivationToken[]
+  otpVerifications OtpVerification[]
 
   // Mentor relationships
   coursesCreated Course[]    @relation("MentorCourses")
@@ -139,13 +187,15 @@ model User {
   quizzes        Quiz[]      @relation("MentorQuizzes")
 
   // Student relationships
-  enrollments    Enrollment[]
-  lessonProgress LessonProgress[]
-  submissions    Submission[]  @relation("StudentSubmissions")
+  enrollments       Enrollment[]
+  lessonProgress    LessonProgress[]
+  submissions       Submission[]  @relation("StudentSubmissions")
   gradedSubmissions Submission[] @relation("GradedByMentor")
-  quizAttempts   QuizAttempt[]
-  payments       Payment[]
-  certificates   Certificate[]
+  quizAttempts      QuizAttempt[]
+  payments          Payment[]
+  certificates      Certificate[]
+  registrations     StudentRegistration[]
+  invoices          Invoice[]
 
   // Chat & Notifications
   mentorConversations  Conversation[] @relation("MentorConversations")
@@ -202,17 +252,24 @@ model MentorProfile {
 }
 
 model StudentProfile {
-  id           String   @id @default(cuid())
-  userId       String   @unique
-  bio          String?
-  education    String?
-  skills       String[] @default([])
-  linkedinUrl  String?
-  githubUrl    String?
-  city         String?
-  country      String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  bio                 String?
+  education           String?
+  rollNumber          String?
+  collegeName         String?
+  collegeType         String?
+  qualification       String?
+  whatsappNumber      String?
+  address             String?
+  notificationConsent Boolean  @default(false)
+  skills              String[] @default([])
+  linkedinUrl         String?
+  githubUrl           String?
+  city                String?
+  country             String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -262,15 +319,18 @@ model Course {
   mentor   User           @relation("MentorCourses", fields: [mentorId], references: [id], onDelete: Cascade)
   category CourseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 
-  modules       CourseModule[]
-  enrollments   Enrollment[]
-  liveClasses   LiveClass[]
-  assignments   Assignment[]
-  quizzes       Quiz[]
-  payments      Payment[]
-  certificates  Certificate[]
-  conversations Conversation[]
-  reviews       Review[]
+  modules              CourseModule[]
+  enrollments          Enrollment[]
+  liveClasses          LiveClass[]
+  assignments          Assignment[]
+  quizzes              Quiz[]
+  payments             Payment[]
+  certificates         Certificate[]
+  conversations        Conversation[]
+  reviews              Review[]
+  domainMappings       DomainCourseMapping[]
+  studentRegistrations StudentRegistration[]
+  invoices             Invoice[]
 
   @@index([mentorId])
   @@index([categoryId])
@@ -630,16 +690,23 @@ model AuditLog {
 }
 
 model PlatformSetting {
-  id                     String   @id @default("default")
-  platformName           String   @default("Avigenx LMS")
-  institutionName        String   @default("Avigenx Solutions")
-  supportEmail           String   @default("support@avigenxsolutions.com")
-  allowMentorSignup      Boolean  @default(true)
-  requireCourseApproval  Boolean  @default(true)
-  platformFeePercent     Decimal  @default(10.00) @db.Decimal(5, 2)
-  certificatePassMinPct  Int      @default(60)
-  maintenanceMode        Boolean  @default(false)
-  updatedAt              DateTime @updatedAt
+  id                             String   @id @default("default")
+  platformName                   String   @default("Avigenx LMS")
+  institutionName                String   @default("Avigenx Solutions")
+  supportEmail                   String   @default("support@avigenxsolutions.com")
+  allowMentorSignup              Boolean  @default(true)
+  requireCourseApproval          Boolean  @default(true)
+  platformFeePercent             Decimal  @default(10.00) @db.Decimal(5, 2)
+  certificatePassMinPct          Int      @default(60)
+  maintenanceMode                Boolean  @default(false)
+  autoApproveFormRegistrations   Boolean  @default(false)
+  autoEnrollFreeCourses          Boolean  @default(true)
+  requirePaymentForPaidCourses   Boolean  @default(true)
+  defaultTaxPercent              Decimal  @default(0.00) @db.Decimal(5, 2)
+  defaultInvoiceDueDays          Int      @default(7)
+  googleSheetId                  String?
+  googleDriveFolderId            String?
+  updatedAt                      DateTime @updatedAt
 }
 
 model ContactInquiry {
@@ -672,5 +739,175 @@ model Review {
   course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
   @@index([status, isFeatured])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// AUTOMATED ENROLLMENT, INVOICING, ACTIVATION & GOOGLE WORKSPACE SYNC
+// ============================================================================
+
+model DomainCourseMapping {
+  id                    String   @id @default(cuid())
+  domainKey             String   @unique
+  domainLabel           String
+  courseId              String?
+  defaultDurationMonths Int?
+  defaultFee            Decimal? @db.Decimal(10, 2)
+  taxPercent            Decimal? @db.Decimal(5, 2)
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([isActive])
+}
+
+model StudentRegistration {
+  id                     String             @id @default(cuid())
+  idempotencyKey         String             @unique
+  source                 String             @default("GOOGLE_FORM")
+  googleResponseId       String?            @unique
+  sheetRowNumber         Int?
+  studentCode            String             @unique
+  userId                 String?
+  courseId               String?
+  enrollmentId           String?
+  fullName               String
+  email                  String
+  mobileNumber           String?
+  whatsappNumber         String?
+  rollNumber             String?
+  collegeName            String?
+  collegeType            String?
+  qualification          String?
+  address                String?
+  domainSelected         String
+  courseName             String
+  courseDuration         String
+  startDate              DateTime?
+  registrationDate       DateTime           @default(now())
+  paymentDetails         String?
+  notificationConsent    Boolean            @default(false)
+  rawPayload             Json?
+  registrationStatus     RegistrationStatus @default(PENDING)
+  lmsAccountStatus       LmsAccountStatus   @default(PENDING_CREATION)
+  enrollmentStatus       String             @default("PENDING")
+  offerLetterNumber      String?            @unique
+  offerLetterStatus      DocumentGenStatus  @default(PENDING)
+  offerLetterLocalPath   String?
+  offerLetterDriveFileId String?
+  offerLetterDriveUrl    String?
+  invoiceNumber          String?            @unique
+  invoiceStatus          InvoiceStatus      @default(PENDING)
+  invoiceDocStatus       DocumentGenStatus  @default(PENDING)
+  invoiceLocalPath       String?
+  invoiceDriveFileId     String?
+  invoiceDriveUrl        String?
+  emailDeliveryStatus    DeliveryStatus     @default(PENDING)
+  smsDeliveryStatus      DeliveryStatus     @default(PENDING)
+  sheetSyncStatus        DeliveryStatus     @default(PENDING)
+  lastError              String?
+  stepStates             Json?
+  approvedAt             DateTime?
+  approvedById           String?
+  rejectedAt             DateTime?
+  rejectionReason        String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  user             User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  course           Course?                  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  invoice          Invoice?
+  activationTokens AccountActivationToken[]
+  deliveryLogs     AutomationDeliveryLog[]
+
+  @@index([email])
+  @@index([registrationStatus])
+  @@index([courseId])
+  @@index([createdAt])
+}
+
+model Invoice {
+  id               String        @id @default(cuid())
+  invoiceNumber    String        @unique
+  registrationId   String        @unique
+  studentId        String?
+  courseId         String?
+  courseName       String
+  courseFee        Decimal       @db.Decimal(10, 2)
+  discountAmount   Decimal       @default(0.00) @db.Decimal(10, 2)
+  taxPercent       Decimal       @default(0.00) @db.Decimal(5, 2)
+  taxAmount        Decimal       @default(0.00) @db.Decimal(10, 2)
+  totalAmount      Decimal       @db.Decimal(10, 2)
+  paidAmount       Decimal       @default(0.00) @db.Decimal(10, 2)
+  currency         String        @default("INR")
+  status           InvoiceStatus @default(PENDING)
+  issuedAt         DateTime      @default(now())
+  dueDate          DateTime
+  paidAt           DateTime?
+  paymentMethod    String?
+  paymentReference String?
+  notes            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  registration StudentRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  student      User?               @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  course       Course?             @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([studentId])
+  @@index([createdAt])
+}
+
+model AccountActivationToken {
+  id             String    @id @default(cuid())
+  userId         String
+  registrationId String?
+  tokenHash      String    @unique
+  expiresAt      DateTime
+  usedAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  registration StudentRegistration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OtpVerification {
+  id         String     @id @default(cuid())
+  userId     String
+  purpose    OtpPurpose
+  target     String
+  codeHash   String
+  attempts   Int        @default(0)
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+model AutomationDeliveryLog {
+  id             String         @id @default(cuid())
+  registrationId String
+  channel        String
+  recipient      String?
+  status         DeliveryStatus
+  provider       String?
+  externalId     String?
+  errorMessage   String?
+  metadata       Json?
+  createdAt      DateTime       @default(now())
+
+  registration StudentRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([registrationId, channel])
   @@index([createdAt])
 }

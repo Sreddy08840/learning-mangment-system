@@ -54,6 +54,27 @@ export type LiveClassStatus = (typeof LIVE_CLASS_STATUSES)[number];
 export const PAYMENT_STATUSES = ["CREATED", "PENDING", "PAID", "FAILED", "REFUNDED"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+export const REGISTRATION_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
+export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number];
+
+export const DOCUMENT_GEN_STATUSES = ["PENDING", "GENERATED", "UPLOADED", "FAILED"] as const;
+export type DocumentGenStatus = (typeof DOCUMENT_GEN_STATUSES)[number];
+
+export const DELIVERY_STATUSES = ["PENDING", "SENT", "FAILED", "SKIPPED"] as const;
+export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+
+export const INVOICE_STATUSES = ["PENDING", "PARTIALLY_PAID", "PAID", "CANCELLED"] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
+export const LMS_ACCOUNT_STATUSES = [
+  "PENDING_CREATION",
+  "PENDING_ACTIVATION",
+  "ACTIVE",
+  "LINKED_EXISTING",
+  "FAILED",
+] as const;
+export type LmsAccountStatus = (typeof LMS_ACCOUNT_STATUSES)[number];
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   message?: string;

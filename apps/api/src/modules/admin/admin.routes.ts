@@ -149,6 +149,8 @@ router.get("/mentors", async (req, res, next) => {
             OR: [
               { fullName: { contains: search, mode: "insensitive" as const } },
               { email: { contains: search, mode: "insensitive" as const } },
+              { studentCode: { contains: search, mode: "insensitive" as const } },
+              { phone: { contains: search, mode: "insensitive" as const } },
             ],
           }
         : {}),
@@ -480,6 +482,8 @@ router.get("/students", async (req, res, next) => {
             OR: [
               { fullName: { contains: search, mode: "insensitive" as const } },
               { email: { contains: search, mode: "insensitive" as const } },
+              { studentCode: { contains: search, mode: "insensitive" as const } },
+              { phone: { contains: search, mode: "insensitive" as const } },
             ],
           }
         : {}),
@@ -495,6 +499,7 @@ router.get("/students", async (req, res, next) => {
           id: true,
           fullName: true,
           email: true,
+          studentCode: true,
           phone: true,
           status: true,
           avatarUrl: true,

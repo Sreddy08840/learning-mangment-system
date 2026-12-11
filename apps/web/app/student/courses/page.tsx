@@ -49,7 +49,7 @@ export default function StudentCoursesPage() {
         <EmptyState
           icon={BookOpen}
           title="You have not enrolled in any courses yet"
-          description="Explore Avigenx Solutions free and paid courses to start learning."
+          description="Explore AVGOVA SOLUTIONS PRIVATE LIMITED free and paid courses to start learning."
           action={
             <Link href="/courses">
               <Button>Browse Courses</Button>

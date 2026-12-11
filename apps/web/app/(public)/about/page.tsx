@@ -11,15 +11,15 @@ export default function AboutPage() {
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
       <div className="max-w-3xl">
         <p className="text-xs font-bold uppercase tracking-wider text-brand-blue">
-          About Avigenx Solutions
+          About AVGOVA SOLUTIONS PRIVATE LIMITED
         </p>
         <h1 className="mt-2 text-3xl font-extrabold text-foreground sm:text-4xl">
           Empowering Builders Through Structured Mentorship
         </h1>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-          Avigenx Solutions is a technology and engineering education organization dedicated to
+          AVGOVA SOLUTIONS PRIVATE LIMITED is a technology and engineering education organization dedicated to
           bridging the gap between academic theory and production software craftsmanship. Our
-          platform, Avigenx LMS, combines curated courses, live mentor sessions, hands-on
+          platform, AVGOVA LMS, combines curated courses, live mentor sessions, hands-on
           assignments, and verified credentials under the guiding ethos:{" "}
           <strong className="text-foreground">Learn. Build. Grow.</strong>
         </p>
@@ -30,7 +30,7 @@ export default function AboutPage() {
           {
             icon: Shield,
             title: "Vetted Mentor Governance",
-            desc: "Every instructor on Avigenx LMS goes through administrative review before publishing courses, ensuring high pedagogical and technical standards.",
+            desc: "Every instructor on AVGOVA LMS goes through administrative review before publishing courses, ensuring high pedagogical and technical standards.",
           },
           {
             icon: Users,
@@ -69,7 +69,7 @@ export default function AboutPage() {
         </Link>
         <Link href="/contact">
           <Button size="lg" variant="outline">
-            Contact Avigenx Solutions
+            Contact AVGOVA SOLUTIONS PRIVATE LIMITED
           </Button>
         </Link>
       </div>

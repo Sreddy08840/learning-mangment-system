@@ -152,7 +152,7 @@ export default function AdminMentorsPage() {
 
   function copyCredentials() {
     if (!createdCreds) return;
-    const text = `Avigenx LMS Mentor Credentials\nPortal: http://localhost:3001/mentor/login\nName: ${createdCreds.fullName}\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.password}`;
+    const text = `AVGOVA LMS Mentor Credentials\nPortal: http://localhost:3001/mentor/login\nName: ${createdCreds.fullName}\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.password}`;
     navigator.clipboard.writeText(text);
     toast.success("Mentor credentials copied to clipboard");
   }
@@ -243,7 +243,7 @@ export default function AdminMentorsPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="mentor@avigenxsolutions.com"
+                    placeholder="mentor@avgovasolutions.com"
                   />
                 </div>
               </div>

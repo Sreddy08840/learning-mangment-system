@@ -67,7 +67,7 @@ export default function StudentOverviewPage() {
             <CardContent className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">
-                  Avigenx Solutions &middot; Learn. Build. Grow.
+                  AVGOVA SOLUTIONS PRIVATE LIMITED &middot; Learn. Build. Grow.
                 </p>
                 <h2 className="mt-1 text-2xl font-bold">Welcome back, {user?.fullName}</h2>
                 <p className="mt-1 text-sm text-blue-100">

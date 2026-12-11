@@ -36,7 +36,7 @@ export function CourseCard({ course }: { course: PublicCourseSummary }) {
           ) : (
             <div className="flex h-full flex-col justify-between p-5 text-white">
               <span className="inline-flex w-fit rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold backdrop-blur">
-                Avigenx LMS
+                AVGOVA LMS
               </span>
               <p className="line-clamp-2 text-base font-semibold text-white/95">
                 {course.title}
@@ -75,7 +75,7 @@ export function CourseCard({ course }: { course: PublicCourseSummary }) {
           <div className="mt-4 border-t border-border pt-3">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="truncate font-medium text-foreground">
-                {course.mentor?.fullName || "Avigenx Mentor"}
+                {course.mentor?.fullName || "AVGOVA Mentor"}
               </span>
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" />

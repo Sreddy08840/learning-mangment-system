@@ -1,8 +1,8 @@
-# Avigenx Solutions — Learning Management System (Avigenx LMS)
+# AVGOVA SOLUTIONS PRIVATE LIMITED — Learning Management System (AVGOVA LMS)
 
 **Tagline:** *Learn. Build. Grow.*
 
-A full-stack, organization-based Learning Management System built for **Avigenx Solutions** using a `pnpm` monorepo with Next.js App Router, Express.js, PostgreSQL, Prisma ORM, JWT token rotation, Razorpay payments, Socket.IO real-time chat, Mux video streaming, AWS S3 / Cloudflare R2 presigned uploads, and Resend email notifications.
+A full-stack, organization-based Learning Management System built for **AVGOVA SOLUTIONS PRIVATE LIMITED** using a `pnpm` monorepo with Next.js App Router, Express.js, PostgreSQL, Prisma ORM, JWT token rotation, Razorpay payments, Socket.IO real-time chat, Mux video streaming, AWS S3 / Cloudflare R2 presigned uploads, and Resend email notifications.
 
 ---
 
@@ -86,10 +86,10 @@ This launches all 4 services against the **same shared backend**:
 - **Admin Governance Portal:** `http://localhost:3002` (Admin Login: `http://localhost:3002/admin/login`)
 - **Shared REST API & Socket.IO Backend:** `http://localhost:4000/api/health`
 
-### Seeded Demo Accounts (Password: `Avigenx@123`)
-- **Admin:** `admin@avigenxsolutions.com`
-- **Approved Mentor:** `priya.nair@avigenxsolutions.com`
-- **Student:** `ananya.verma@student.avigenx.com`
+### Seeded Demo Accounts (Password: `AVGOVA@123`)
+- **Admin:** `admin@avgovasolutions.com`
+- **Approved Mentor:** `priya.nair@avgovasolutions.com`
+- **Student:** `ananya.verma@student.avgovasolutions.com`
 
 ---
 

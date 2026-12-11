@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import request from "supertest";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../config/prisma", async () => {
   const { createInMemoryPrisma } = await import("./mockPrisma");
@@ -15,6 +15,8 @@ const sentEmails: Array<{
   subject: string;
   ctaUrl?: string;
   emailOtp?: string;
+  invoiceStatus?: string;
+  paidAmountFormatted?: string;
   attachments?: Array<{ filename: string; content: Buffer }>;
 }> = [];
 
@@ -47,14 +49,14 @@ vi.mock("../services/notification.service", async () => {
     sendRegistrationConfirmationEmail: vi.fn(async (params: any) => {
       sentEmails.push({
         to: params.to,
-        subject: "Your Registration is Successful – Avigenx Solutions",
+        subject: "Your Registration is Successful – AVGOVA",
       });
       return { sent: true, id: `email_test_${sentEmails.length}`, provider: "RESEND" };
     }),
     sendOfferLetterEmail: vi.fn(async (params: any) => {
       sentEmails.push({
         to: params.to,
-        subject: "Your Offer Letter – Avigenx Solutions",
+        subject: "Your Offer Letter – AVGOVA",
         attachments: [{ filename: params.fileName, content: params.pdfBuffer }],
       });
       return { sent: true, id: `email_test_${sentEmails.length}`, provider: "RESEND" };
@@ -62,7 +64,9 @@ vi.mock("../services/notification.service", async () => {
     sendInvoiceEmail: vi.fn(async (params: any) => {
       sentEmails.push({
         to: params.to,
-        subject: "Your Course Invoice – Avigenx Solutions",
+        subject: "Your Course Invoice – AVGOVA",
+        invoiceStatus: params.invoiceStatus,
+        paidAmountFormatted: params.paidAmountFormatted,
         attachments: [{ filename: params.fileName, content: params.pdfBuffer }],
       });
       return { sent: true, id: `email_test_${sentEmails.length}`, provider: "RESEND" };
@@ -70,7 +74,7 @@ vi.mock("../services/notification.service", async () => {
     sendLmsAccountActivationEmail: vi.fn(async (params: any) => {
       sentEmails.push({
         to: params.to,
-        subject: "Your LMS Account is Ready – Avigenx Solutions",
+        subject: "Your LMS Account is Ready – AVGOVA",
         ctaUrl: params.activationUrl,
         emailOtp: params.emailOtp,
       });
@@ -79,7 +83,7 @@ vi.mock("../services/notification.service", async () => {
     sendActivationOtpEmail: vi.fn(async (params: any) => {
       sentEmails.push({
         to: params.to,
-        subject: "Your Avigenx LMS Verification OTP",
+        subject: "Your AVGOVA LMS Verification OTP",
         emailOtp: params.otpCode,
       });
       return { sent: true, id: `email_test_${sentEmails.length}`, provider: "RESEND" };
@@ -155,7 +159,7 @@ function signWebhookBody(body: Record<string, unknown>): Record<string, string> 
   return { "x-avigenx-signature": sig };
 }
 
-describe("Avigenx Solutions — Automated Enrollment, Documents, Activation & Admin Suite", () => {
+describe("AVGOVA SOLUTIONS PRIVATE LIMITED — Automated Enrollment, Documents, Activation & Admin Suite", () => {
   let adminToken = "";
   let paidCourseId = "";
   let freeCourseId = "";
@@ -169,9 +173,9 @@ describe("Avigenx Solutions — Automated Enrollment, Documents, Activation & Ad
     const adminHash = await bcrypt.hash("Admin@1234", 10);
     const admin = await mockPrisma.user.create({
       data: {
-        email: "admin.enrollment@avigenxsolutions.com",
+        email: "admin.enrollment@avgovasolutions.com",
         passwordHash: adminHash,
-        fullName: "Avigenx Enrollment Admin",
+        fullName: "AVGOVA Enrollment Admin",
         role: "ADMIN",
         status: "ACTIVE",
       },
@@ -179,7 +183,7 @@ describe("Avigenx Solutions — Automated Enrollment, Documents, Activation & Ad
 
     const mentor = await mockPrisma.user.create({
       data: {
-        email: "mentor.enrollment@avigenxsolutions.com",
+        email: "mentor.enrollment@avgovasolutions.com",
         passwordHash: adminHash,
         fullName: "Dr. Priya Nair",
         role: "MENTOR",
@@ -228,6 +232,13 @@ describe("Avigenx Solutions — Automated Enrollment, Documents, Activation & Ad
     adminToken = loginRes.body.data.accessToken;
   });
 
+  beforeEach(() => {
+    sentEmails.length = 0;
+    sentSmsMessages.length = 0;
+    driveUploads.length = 0;
+    sheetSyncCalls.length = 0;
+  });
+
   it("dynamically maps live Google Form headers including quirks and optional fields", () => {
     const mapped = mapGoogleFormSubmission({
       responseId: "resp_mapper_1",
@@ -242,6 +253,7 @@ describe("Avigenx Solutions — Automated Enrollment, Documents, Activation & Ad
         'Duration (Only put Numbers. eg : Put "2" , not  2 months )*': ["2"],
         "Mobile Number": ["9876543210"],
         "Notification Consent": ["Yes"],
+        "Paid amount": ["₹2,500"],
       },
     });
 
@@ -253,7 +265,48 @@ describe("Avigenx Solutions — Automated Enrollment, Documents, Activation & Ad
     expect(mapped.data?.courseDuration).toBe("2 Months");
     expect(mapped.data?.mobileNumber).toBe("9876543210");
     expect(mapped.data?.notificationConsent).toBe(true);
+    expect(mapped.data?.paidAmount).toBe(2500);
     expect(mapped.data?.startDate).toBeInstanceOf(Date);
+  });
+
+  it("uses the form paid amount as a fully paid invoice and emails that amount", async () => {
+    const payload = {
+      responseId: "gform_paid_amount_001",
+      sheetRowNumber: 8,
+      submittedAt: "2026-12-08T10:00:00.000Z",
+      namedValues: {
+        "Full name ": ["Aman Rao"],
+        Email: ["aman.rao.paid@example.test"],
+        Domain: ["Generative Al"],
+        "Paid amount": ["₹2,500"],
+        "Duration (Only put Numbers. eg : Put \"2\" , not  2 months )*": ["2"],
+        "Mobile Number": ["9876500011"],
+        "Notification Consent": ["Yes"],
+      },
+    };
+
+    const before = sentEmails.length;
+    const res = await request(app)
+      .post("/api/registrations/webhook/google-form")
+      .set(signWebhookBody(payload))
+      .send(payload);
+
+    expect(res.status).toBe(201);
+    const detailRes = await request(app)
+      .get(`/api/registrations/admin/${res.body.data.registrationId}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(detailRes.status).toBe(200);
+    expect(detailRes.body.data.invoice.status).toBe("PAID");
+    expect(Number(detailRes.body.data.invoice.paidAmount)).toBe(2500);
+    expect(Number(detailRes.body.data.invoice.totalAmount)).toBe(2500);
+    expect(Number(detailRes.body.data.invoice.taxAmount)).toBe(0);
+    expect(detailRes.body.data.invoiceStatus).toBe("PAID");
+
+    const invoiceMail = sentEmails.slice(before).find((mail) => mail.subject.includes("Invoice"));
+    expect(invoiceMail?.invoiceStatus).toBe("PAID");
+    expect(invoiceMail?.paidAmountFormatted).toContain("2,500.00");
+    expect(invoiceMail?.attachments?.[0]?.filename).toContain("Invoice_");
+    expect(sentEmails.slice(before)).toHaveLength(4);
   });
 
   it("rejects invalid form submissions cleanly", async () => {
@@ -289,7 +342,7 @@ describe("Avigenx Solutions — Automated Enrollment, Documents, Activation & Ad
         "Full name ": ["Riya Kulkarni"],
         Email: ["riya.kulkarni@example.test"],
         "Roll No.": ["22EC108"],
-        "College Name": ["Avigenx Demo Engineering College"],
+        "College Name": ["AVGOVA Demo Engineering College"],
         "Collage type": ["autonomous"],
         Domain: ["Generative Al"],
         "Start Date (x/x/x in this formate)*": ["10/01/2027"],
@@ -339,12 +392,12 @@ describe("Avigenx Solutions — Automated Enrollment, Documents, Activation & Ad
 
     // Verify 4 emails sent with exact subjects & PDF attachments
     expect(sentEmails.length).toBe(4);
-    expect(sentEmails[0].subject).toBe("Your Registration is Successful – Avigenx Solutions");
-    expect(sentEmails[1].subject).toBe("Your Offer Letter – Avigenx Solutions");
+    expect(sentEmails[0].subject).toBe("Your Registration is Successful – AVGOVA");
+    expect(sentEmails[1].subject).toBe("Your Offer Letter – AVGOVA");
     expect(sentEmails[1].attachments?.[0]?.filename).toContain("Offer_Letter_");
-    expect(sentEmails[2].subject).toBe("Your Course Invoice – Avigenx Solutions");
+    expect(sentEmails[2].subject).toBe("Your Course Invoice – AVGOVA");
     expect(sentEmails[2].attachments?.[0]?.filename).toContain("Invoice_");
-    expect(sentEmails[3].subject).toBe("Your LMS Account is Ready – Avigenx Solutions");
+    expect(sentEmails[3].subject).toBe("Your LMS Account is Ready – AVGOVA");
     expect(sentEmails[3].ctaUrl).toContain("/activate-account?token=");
 
     const tokenMatch = sentEmails[3].ctaUrl?.match(/token=([a-f0-9]+)/i);
@@ -484,10 +537,10 @@ describe("Avigenx Solutions — Automated Enrollment, Documents, Activation & Ad
       .get("/api/registrations/admin/stats")
       .set("Authorization", `Bearer ${adminToken}`);
     expect(statsRes.status).toBe(200);
-    expect(statsRes.body.data.stats.totalRegistrations).toBe(2);
+    expect(statsRes.body.data.stats.totalRegistrations).toBe(3);
     expect(statsRes.body.data.stats.approvedStudents).toBe(1);
-    expect(statsRes.body.data.stats.pendingRegistrations).toBe(1);
-    expect(statsRes.body.data.stats.completedPayments).toBe(1);
+    expect(statsRes.body.data.stats.pendingRegistrations).toBe(2);
+    expect(statsRes.body.data.stats.completedPayments).toBe(2);
     expect(statsRes.body.data.stats.pendingPayments).toBe(1);
 
     const searchRes = await request(app)
@@ -515,7 +568,7 @@ describe("Avigenx Solutions — Automated Enrollment, Documents, Activation & Ad
     const listAll = await request(app)
       .get("/api/registrations/admin")
       .set("Authorization", `Bearer ${adminToken}`);
-    const secondReg = listAll.body.data.find((r: any) => r.id !== registrationId);
+    const secondReg = listAll.body.data.find((r: any) => r.course?.id === freeCourseId);
     expect(secondReg.course.id).toBe(freeCourseId);
 
     const approveFree = await request(app)

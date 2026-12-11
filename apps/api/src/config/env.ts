@@ -63,7 +63,7 @@ export const env = {
   muxSigningPrivateKey: process.env.MUX_SIGNING_PRIVATE_KEY || "",
 
   resendApiKey: process.env.RESEND_API_KEY || "",
-  emailFrom: process.env.EMAIL_FROM || "Avigenx LMS <notifications@avigenxsolutions.com>",
+  emailFrom: process.env.EMAIL_FROM || "AVGOVA LMS <notifications@avgovasolutions.com>",
 
   // Optional SMTP fallback when Resend is not configured
   smtpHost: process.env.SMTP_HOST || "",
@@ -96,25 +96,29 @@ export const env = {
     | "WHATSAPP_CLOUD",
   fast2smsApiKey: process.env.FAST2SMS_API_KEY || "",
   msg91AuthKey: process.env.MSG91_AUTH_KEY || "",
-  msg91SenderId: process.env.MSG91_SENDER_ID || "AVIGEN",
+  msg91SenderId: process.env.MSG91_SENDER_ID || "AVGOVA",
   msg91TemplateId: process.env.MSG91_TEMPLATE_ID || "",
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || "",
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN || "",
   requireMobileOtpOnActivation: process.env.REQUIRE_MOBILE_OTP_ON_ACTIVATION === "true",
   requireEmailOtpOnActivation: process.env.REQUIRE_EMAIL_OTP_ON_ACTIVATION !== "false",
+  trustFormPaidAmount: process.env.TRUST_FORM_PAID_AMOUNT === "true",
 
   // Company / Document Generation Branding
+  companyName:
+    process.env.AVIGENX_COMPANY_NAME || "AVGOVA SOLUTIONS PRIVATE LIMITED",
+  companyShortName: process.env.AVIGENX_COMPANY_SHORT_NAME || "AVGOVA SOLUTIONS",
+  lmsName: process.env.AVIGENX_LMS_NAME || "AVGOVA LMS",
+  companyEmail: process.env.AVIGENX_COMPANY_EMAIL || "support@avgovasolutions.com",
   companyAddress:
-    process.env.AVIGENX_COMPANY_ADDRESS || "Avigenx Solutions, Bengaluru, Karnataka, India",
+    process.env.AVIGENX_COMPANY_ADDRESS ||
+    "3rd Floor Classic Arena Hosur Rd, AECS Layout - A Block, Singsandra, Bengaluru, Karnataka 560068",
   companyPhone: process.env.AVIGENX_COMPANY_PHONE || "+91-80-4000-1200",
-  companyWebsite: process.env.AVIGENX_COMPANY_WEBSITE || "https://avigenxsolutions.com",
+  companyWebsite: process.env.AVIGENX_COMPANY_WEBSITE || "https://avgovasolutions.com",
   companyGstin: process.env.AVIGENX_GSTIN || "",
-  signatoryName: process.env.AVIGENX_SIGNATORY_NAME || "Aarav Mehta",
-  signatoryTitle:
-    process.env.AVIGENX_SIGNATORY_TITLE || "Director – Academic & Training Operations",
   paymentInstructions:
     process.env.AVIGENX_PAYMENT_INSTRUCTIONS ||
-    "Complete payment securely via your Avigenx LMS Student Portal (Razorpay) or NEFT/UPI using your Invoice Number as reference.",
+    "Complete payment securely via your AVGOVA LMS Student Portal (Razorpay) or NEFT/UPI using your Invoice Number as reference.",
 
   zoomAccountId: process.env.ZOOM_ACCOUNT_ID || "",
   zoomClientId: process.env.ZOOM_CLIENT_ID || "",

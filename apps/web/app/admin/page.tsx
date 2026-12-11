@@ -61,7 +61,7 @@ export default function AdminOverviewPage() {
     <DashboardShell
       roleRequired="ADMIN"
       navItems={ADMIN_NAV_ITEMS}
-      title="Avigenx Admin Overview"
+      title="AVGOVA Admin Overview"
     >
       {loading || !data ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

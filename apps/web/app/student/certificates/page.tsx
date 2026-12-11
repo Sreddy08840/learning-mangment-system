@@ -49,7 +49,7 @@ export default function StudentCertificatesPage() {
         method: "POST",
         body: JSON.stringify({ courseId }),
       });
-      toast.success("Avigenx Solutions certificate generated!");
+      toast.success("AVGOVA SOLUTIONS PRIVATE LIMITED certificate generated!");
       loadAll();
     } catch (err: any) {
       toast.error(err.message || "Completion requirements not yet satisfied");
@@ -68,7 +68,7 @@ export default function StudentCertificatesPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Avigenx-Certificate-${code}.pdf`;
+      a.download = `AVGOVA-Certificate-${code}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -105,7 +105,7 @@ export default function StudentCertificatesPage() {
         <EmptyState
           icon={Award}
           title="No certificates earned yet"
-          description="Complete 100% of lessons and pass course quizzes to earn verifiable Avigenx Solutions PDF certificates."
+          description="Complete 100% of lessons and pass course quizzes to earn verifiable AVGOVA SOLUTIONS PRIVATE LIMITED PDF certificates."
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">

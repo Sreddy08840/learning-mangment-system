@@ -83,10 +83,10 @@ router.post(
         userId: req.user!.id,
         type: NotificationType.CERTIFICATE,
         title: "Certificate Issued!",
-        body: `Your Avigenx Solutions certificate (${certificateCode}) for "${course.title}" is ready to download.`,
+        body: `Your AVGOVA SOLUTIONS PRIVATE LIMITED certificate (${certificateCode}) for "${course.title}" is ready to download.`,
         linkUrl: "/student/certificates",
         sendEmail: true,
-        emailSubject: `Your Avigenx Solutions Certificate: ${course.title}`,
+        emailSubject: `Your AVGOVA SOLUTIONS PRIVATE LIMITED Certificate: ${course.title}`,
         ctaLabel: "Download Certificate",
       });
 
@@ -128,7 +128,7 @@ router.get("/verify/:certificateId", async (req, res, next) => {
     if (!cert) throw new NotFoundError("No certificate found with that ID");
     return sendSuccess(res, {
       valid: true,
-      institution: "Avigenx Solutions",
+      institution: "AVGOVA SOLUTIONS PRIVATE LIMITED",
       certificateCode: cert.certificateCode,
       studentName: cert.studentName,
       courseTitle: cert.courseTitle,
@@ -162,7 +162,7 @@ router.get("/:id/download", authenticate, async (req, res, next) => {
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="Avigenx-Certificate-${cert.certificateCode}.pdf"`,
+      `attachment; filename="AVGOVA-Certificate-${cert.certificateCode}.pdf"`,
     );
     return res.send(pdf);
   } catch (err) {

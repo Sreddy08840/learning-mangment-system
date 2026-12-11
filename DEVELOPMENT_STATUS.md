@@ -1,7 +1,7 @@
-# Avigenx Solutions – LMS Development Status
+# AVGOVA SOLUTIONS PRIVATE LIMITED – LMS Development Status
 
-**Institution:** Avigenx Solutions  
-**Platform:** Avigenx LMS (*Learn. Build. Grow.*)  
+**Institution:** AVGOVA SOLUTIONS PRIVATE LIMITED  
+**Platform:** AVGOVA LMS (*Learn. Build. Grow.*)  
 **Last Updated:** 2026-12-03
 
 ## Phase Tracker

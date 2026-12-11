@@ -113,7 +113,7 @@ router.post("/register", authRateLimiter, validateBody(registerSchema), async (r
     if (body.role === "MENTOR") {
       const settings = await prisma.platformSetting.findUnique({ where: { id: "default" } });
       if (settings && !settings.allowMentorSignup) {
-        throw new ForbiddenError("Mentor registration is currently closed by Avigenx Solutions");
+        throw new ForbiddenError("Mentor registration is currently closed by AVGOVA SOLUTIONS PRIVATE LIMITED");
       }
     }
 
@@ -177,8 +177,8 @@ router.post("/register", authRateLimiter, validateBody(registerSchema), async (r
         refreshToken,
       },
       isMentor
-        ? "Mentor application submitted. An Avigenx administrator will review your profile."
-        : "Welcome to Avigenx Solutions LMS!",
+        ? "Mentor application submitted. An AVGOVA administrator will review your profile."
+        : "Welcome to AVGOVA LMS!",
       201,
     );
   } catch (err) {
@@ -206,7 +206,7 @@ router.post("/login", authRateLimiter, validateBody(loginSchema), async (req, re
     }
 
     if (user.status === AccountStatus.SUSPENDED) {
-      throw new ForbiddenError("Your account has been suspended. Contact support@avigenxsolutions.com");
+      throw new ForbiddenError("Your account has been suspended. Contact support@avgovasolutions.com");
     }
     if (user.status === AccountStatus.REJECTED) {
       throw new ForbiddenError("Your account application was not approved.");
@@ -407,7 +407,7 @@ router.get("/activation/:token", async (req, res, next) => {
       throw new BadRequestError("This activation link has already been used. Please sign in.");
     }
     if (record.expiresAt < new Date()) {
-      throw new BadRequestError("This activation link has expired. Contact Avigenx Support to resend.");
+      throw new BadRequestError("This activation link has expired. Contact AVGOVA Support to resend.");
     }
 
     const mobileConfig = isMobileNotificationConfigured();
@@ -680,7 +680,7 @@ router.post(
           accessToken,
           refreshToken,
         },
-        "LMS account activated successfully! Welcome to Avigenx Solutions.",
+        "LMS account activated successfully! Welcome to AVGOVA SOLUTIONS PRIVATE LIMITED.",
       );
     } catch (err) {
       next(err);

@@ -59,11 +59,11 @@ function CoursesCatalogInner() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="mb-8">
         <p className="text-xs font-bold uppercase tracking-wider text-brand-blue">
-          Avigenx LMS Catalog
+          AVGOVA LMS Catalog
         </p>
         <h1 className="mt-1 text-3xl font-extrabold text-foreground">Explore Courses</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Discover approved free and paid programs taught by Avigenx Solutions mentors.
+          Discover approved free and paid programs taught by AVGOVA SOLUTIONS PRIVATE LIMITED mentors.
         </p>
       </div>
 

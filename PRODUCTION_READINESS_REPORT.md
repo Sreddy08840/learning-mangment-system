@@ -1,4 +1,4 @@
-# Avigenx Solutions – Production Readiness Audit & Live Integration Report
+# AVGOVA SOLUTIONS PRIVATE LIMITED – Production Readiness Audit & Live Integration Report
 
 **Audit Date:** 2026-12-07  
 **Repository:** `e:\porjects\llms`  
@@ -43,7 +43,7 @@
   - Updating invoice to `PARTIALLY_PAID` (`1000` INR) kept `enrollmentStatus` as `PENDING`.
   - Updating invoice to `PAID` (`5999` INR) automatically transitioned `enrollmentStatus` to `ACTIVE`.
 - **Admin Dashboard APIs:**
-  - Admin sign-in (`admin@avigenxsolutions.com`) succeeded (`200 OK`).
+  - Admin sign-in (`admin@avgovasolutions.com`) succeeded (`200 OK`).
   - `GET /api/registrations/admin/stats` returned live counts (`totalRegistrations: 1`, `todaysRegistrations: 1`, `approvedStudents: 0 -> 1`, `pendingPayments: 1 -> 0`, `completedPayments: 0 -> 1`) and accurate connector readiness flags.
 - **Activation Invalid-Token Guard:** `GET /api/auth/activation/invalid_token_check_123456` returned `404 Not Found`.
 - **Next.js Portal SSR Routes:**

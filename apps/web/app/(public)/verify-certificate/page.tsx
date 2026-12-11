@@ -50,10 +50,10 @@ export default function VerifyCertificatePage() {
           <Award className="h-6 w-6" />
         </div>
         <h1 className="text-3xl font-extrabold text-foreground">
-          Avigenx Certificate Verification
+          AVGOVA Certificate Verification
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Enter a unique Avigenx LMS Certificate ID (e.g. AVX-2026-TS0001) to verify authenticity.
+          Enter a unique AVGOVA LMS Certificate ID (e.g. AVX-2026-TS0001) to verify authenticity.
         </p>
       </div>
 
@@ -79,7 +79,7 @@ export default function VerifyCertificatePage() {
             <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900 dark:bg-emerald-950/30">
               <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="h-5 w-5" />
-                <span className="font-bold">Authentic Avigenx Solutions Certificate</span>
+                <span className="font-bold">Authentic AVGOVA SOLUTIONS PRIVATE LIMITED Certificate</span>
                 <Badge variant="success">{result.certificateCode}</Badge>
               </div>
               <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">

@@ -1,6 +1,6 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { GraduationCap } from "lucide-react";
 
 export function BrandLogo({
   href = "/",
@@ -13,24 +13,31 @@ export function BrandLogo({
 }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2.5 group">
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-navy via-brand-blue to-brand-cyan text-white shadow-sm transition-transform group-hover:scale-105">
-        <GraduationCap className="h-5 w-5" />
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200 transition-transform group-hover:scale-105">
+        <Image
+          src="/images/avgova-logo.png"
+          alt="AVGOVA SOLUTIONS PRIVATE LIMITED Logo"
+          width={32}
+          height={38}
+          unoptimized
+          className="h-full w-full object-contain"
+        />
       </div>
       {!compact ? (
         <div className="flex flex-col leading-tight">
           <span
-            className={`text-base font-bold tracking-tight ${
+            className={`text-base font-extrabold tracking-tight ${
               darkText ? "text-white" : "text-brand-navy dark:text-white"
             }`}
           >
-            Avigenx <span className="text-brand-blue dark:text-brand-cyan">LMS</span>
+            AVGOVA <span className="text-brand-blue dark:text-brand-cyan">LMS</span>
           </span>
           <span
-            className={`text-[10px] font-medium uppercase tracking-wider ${
-              darkText ? "text-cyan-300" : "text-muted-foreground"
+            className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${
+              darkText ? "text-sky-200/90" : "text-muted-foreground"
             }`}
           >
-            Avigenx Solutions
+            AVGOVA SOLUTIONS PRIVATE LIMITED
           </span>
         </div>
       ) : null}

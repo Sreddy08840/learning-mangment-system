@@ -128,7 +128,7 @@ export default function MentorCoursesPage() {
     >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
-          Create courses, structure modules and lessons, and submit for Avigenx Solutions review.
+          Create courses, structure modules and lessons, and submit for AVGOVA SOLUTIONS PRIVATE LIMITED review.
         </p>
         <Button onClick={() => setShowCreate((v) => !v)}>
           <Plus className="h-4 w-4" />
@@ -249,7 +249,7 @@ export default function MentorCoursesPage() {
         <EmptyState
           icon={BookOpen}
           title="No courses created yet"
-          description="Click Create New Course to build your first Avigenx LMS curriculum."
+          description="Click Create New Course to build your first AVGOVA LMS curriculum."
         />
       ) : (
         <div className="space-y-4">

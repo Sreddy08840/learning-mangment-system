@@ -124,13 +124,13 @@ export default function HomePage() {
             <div className="lg:col-span-7">
               <Badge variant="cyan" className="mb-5 px-3 py-1 text-xs">
                 <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                Avigenx Solutions &middot; Official Learning Platform
+                AVGOVA SOLUTIONS PRIVATE LIMITED &middot; Official Learning Platform
               </Badge>
               <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
                 Learn. Build. <span className="text-brand-cyan">Grow.</span>
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                Advance your engineering and technology career with Avigenx LMS. Learn directly from
+                Advance your engineering and technology career with AVGOVA LMS. Learn directly from
                 vetted industry mentors through structured video curricula, live interactive
                 workshops, evaluated assignments, and verifiable certificates.
               </p>
@@ -172,7 +172,7 @@ export default function HomePage() {
               <div className="rounded-3xl border border-white/15 bg-white/10 p-6 backdrop-blur-md">
                 <div className="mb-4 flex items-center justify-between">
                   <span className="text-sm font-semibold text-brand-cyan">
-                    Inside Avigenx LMS
+                    Inside AVGOVA LMS
                   </span>
                   <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
                     Live Cohort Ready
@@ -198,7 +198,7 @@ export default function HomePage() {
                     {
                       icon: Award,
                       title: "Verifiable PDF Certificates",
-                      desc: "Unique Avigenx certificate IDs employers can verify online.",
+                      desc: "Unique AVGOVA certificate IDs employers can verify online.",
                     },
                   ].map((item) => {
                     const Icon = item.icon;
@@ -312,10 +312,10 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-bold uppercase tracking-wider text-brand-blue">
-            The Avigenx Advantage
+            The AVGOVA Advantage
           </p>
           <h2 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
-            Why Learn With Avigenx Solutions
+            Why Learn With AVGOVA SOLUTIONS PRIVATE LIMITED
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Built for real skill mastery—combining mentor accountability, live classes, and
@@ -328,7 +328,7 @@ export default function HomePage() {
             {
               icon: ShieldCheck,
               title: "Quality-Controlled Curriculum",
-              desc: "Every mentor and course is reviewed by Avigenx Solutions administrators before publication.",
+              desc: "Every mentor and course is reviewed by AVGOVA SOLUTIONS PRIVATE LIMITED administrators before publication.",
             },
             {
               icon: Compass,
@@ -400,7 +400,7 @@ export default function HomePage() {
                       </div>
                     </div>
                     <p className="line-clamp-2 text-xs text-muted-foreground">
-                      {mentor.mentorProfile?.headline || "Avigenx Solutions Mentor"}
+                      {mentor.mentorProfile?.headline || "AVGOVA Mentor"}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {(mentor.mentorProfile?.expertise || []).slice(0, 3).map((tag) => (
@@ -424,7 +424,7 @@ export default function HomePage() {
             Student Reviews
           </p>
           <h2 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
-            What learners say about Avigenx LMS
+            What learners say about AVGOVA LMS
           </h2>
         </div>
         <div className="grid gap-6 lg:grid-cols-3">
@@ -517,7 +517,7 @@ export default function HomePage() {
               <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <p className="text-xs font-bold uppercase text-brand-blue">Share Your Experience</p>
-                  <h3 className="mt-1 text-xl font-bold text-foreground">Have you studied with Avigenx?</h3>
+                  <h3 className="mt-1 text-xl font-bold text-foreground">Have you studied with AVGOVA?</h3>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Sign in with a student account to submit a review.
                   </p>
@@ -535,11 +535,11 @@ export default function HomePage() {
           <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
             <div>
               <h2 className="text-2xl font-bold sm:text-3xl">
-                Ready to start your journey with Avigenx Solutions?
+                Ready to start your journey with AVGOVA SOLUTIONS PRIVATE LIMITED?
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-blue-100">
                 Create a free student account to enroll today, or apply to become an approved
-                mentor on Avigenx LMS.
+                mentor on AVGOVA LMS.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">

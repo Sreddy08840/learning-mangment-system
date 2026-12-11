@@ -691,8 +691,8 @@ model AuditLog {
 
 model PlatformSetting {
   id                             String   @id @default("default")
-  platformName                   String   @default("Avigenx LMS")
-  institutionName                String   @default("Avigenx Solutions")
+  platformName                   String   @default("AVGOVA LMS")
+  institutionName                String   @default("AVGOVA SOLUTIONS PRIVATE LIMITED")
   supportEmail                   String   @default("support@avigenxsolutions.com")
   allowMentorSignup              Boolean  @default(true)
   requireCourseApproval          Boolean  @default(true)

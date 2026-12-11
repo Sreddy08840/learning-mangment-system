@@ -239,11 +239,11 @@ router.post("/mentors", validateBody(adminCreateMentorSchema), async (req, res, 
     await notifyUser({
       userId: mentor.id,
       type: NotificationType.MENTOR_APPROVAL,
-      title: "Mentor Account Created by Avigenx Solutions",
-      body: `Your Avigenx LMS mentor account is ready. Sign in with ${mentor.email} on the Mentor Portal.`,
+      title: "Mentor Account Created by AVGOVA SOLUTIONS PRIVATE LIMITED",
+      body: `Your AVGOVA LMS mentor account is ready. Sign in with ${mentor.email} on the Mentor Portal.`,
       linkUrl: "/mentor/login",
       sendEmail: true,
-      emailSubject: "Your Avigenx Solutions Mentor Credentials",
+      emailSubject: "Your AVGOVA SOLUTIONS PRIVATE LIMITED Mentor Credentials",
       ctaLabel: "Open Mentor Portal",
     });
 
@@ -304,10 +304,10 @@ router.patch(
         userId: mentorId,
         type: NotificationType.MENTOR_APPROVAL,
         title: "Mentor Application Approved",
-        body: "Congratulations! Your mentor application at Avigenx Solutions has been approved. You can now build and submit courses.",
+        body: "Congratulations! Your mentor application at AVGOVA SOLUTIONS PRIVATE LIMITED has been approved. You can now build and submit courses.",
         linkUrl: "/mentor",
         sendEmail: true,
-        emailSubject: "Your Avigenx Solutions Mentor Account is Approved!",
+        emailSubject: "Your AVGOVA SOLUTIONS PRIVATE LIMITED Mentor Account is Approved!",
         ctaLabel: "Open Mentor Dashboard",
       });
 
@@ -589,11 +589,11 @@ router.post("/students", validateBody(adminCreateStudentSchema), async (req, res
     await notifyUser({
       userId: student.id,
       type: NotificationType.SYSTEM,
-      title: "Student Account Created by Avigenx Solutions",
-      body: `Your Avigenx LMS student account is ready${assignedCoursesCount > 0 ? ` with ${assignedCoursesCount} assigned course(s)` : ""}. Sign in with ${student.email} on the Student Portal.`,
+      title: "Student Account Created by AVGOVA SOLUTIONS PRIVATE LIMITED",
+      body: `Your AVGOVA LMS student account is ready${assignedCoursesCount > 0 ? ` with ${assignedCoursesCount} assigned course(s)` : ""}. Sign in with ${student.email} on the Student Portal.`,
       linkUrl: "/student/login",
       sendEmail: true,
-      emailSubject: "Your Avigenx Solutions Student Credentials",
+      emailSubject: "Your AVGOVA SOLUTIONS PRIVATE LIMITED Student Credentials",
       ctaLabel: "Open Student Portal",
     });
 
@@ -653,7 +653,7 @@ router.post(
             userId: studentId,
             type: NotificationType.ENROLLMENT,
             title: `Course Assigned: ${course.title}`,
-            body: `An Avigenx Solutions administrator assigned "${course.title}" to your learning portal.`,
+            body: `An AVGOVA SOLUTIONS PRIVATE LIMITED administrator assigned "${course.title}" to your learning portal.`,
             linkUrl: `/student/courses/${course.id}`,
             sendEmail: true,
           });
@@ -878,7 +878,7 @@ router.patch("/courses/:id/approve", async (req, res, next) => {
       userId: course.mentorId,
       type: NotificationType.COURSE_APPROVAL,
       title: "Course Approved & Published",
-      body: `Your course "${course.title}" has been approved and is now live on Avigenx LMS.`,
+      body: `Your course "${course.title}" has been approved and is now live on AVGOVA LMS.`,
       linkUrl: "/mentor/courses",
       sendEmail: true,
       emailSubject: `Course Published: ${course.title}`,

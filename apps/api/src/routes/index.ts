@@ -24,8 +24,8 @@ const router = Router();
 router.get("/health", (_req, res) => {
   res.json({
     success: true,
-    service: "Avigenx LMS API",
-    institution: "Avigenx Solutions",
+    service: "AVGOVA LMS API",
+    institution: "AVGOVA SOLUTIONS PRIVATE LIMITED",
     timestamp: new Date().toISOString(),
   });
 });

@@ -63,7 +63,7 @@ export default function MentorDashboardPage() {
               <div>
                 <p className="font-bold">Mentor Approval Status: {data.approvalStatus}</p>
                 <p className="mt-1 text-sm">
-                  Your Avigenx Solutions mentor profile is awaiting administrator approval. Course
+                  Your AVGOVA SOLUTIONS PRIVATE LIMITED mentor profile is awaiting administrator approval. Course
                   creation and publishing are enabled once approved.
                 </p>
               </div>

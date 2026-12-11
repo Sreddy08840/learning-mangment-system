@@ -3,9 +3,13 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
-  title: "Avigenx LMS — Avigenx Solutions | Learn. Build. Grow.",
+  title: "AVGOVA LMS — AVGOVA SOLUTIONS PRIVATE LIMITED | Learn. Build. Grow.",
   description:
-    "Official Learning Management System of Avigenx Solutions. Master engineering, cloud, AI, and design with approved mentors.",
+    "Official Learning Management System of AVGOVA SOLUTIONS PRIVATE LIMITED. Master engineering, cloud, AI, and design with approved mentors.",
+  icons: {
+    icon: "/images/avgova-logo.png",
+    apple: "/images/avgova-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

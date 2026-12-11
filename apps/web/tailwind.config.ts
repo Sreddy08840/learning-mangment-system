@@ -13,9 +13,9 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          navy: "#14213D",
-          blue: "#2563EB",
-          cyan: "#06B6D4",
+          navy: "#0B3A5E",
+          blue: "#0A5C8E",
+          cyan: "#2E9BD6",
           bg: "#F8FAFC",
           ink: "#0F172A",
         },

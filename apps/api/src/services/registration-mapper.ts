@@ -18,6 +18,7 @@ export interface NormalizedRegistrationInput {
   courseDuration: string;
   startDate?: Date | null;
   registrationDate: Date;
+  paidAmount?: number;
   paymentDetails?: string;
   notificationConsent: boolean;
   rawPayload: Record<string, unknown>;
@@ -140,6 +141,24 @@ function parseConsent(val: unknown): boolean {
   return ["yes", "true", "1", "y", "agree", "accepted", "opt-in", "opt in"].includes(str);
 }
 
+function parseCurrencyAmount(val: unknown): number | undefined {
+  if (typeof val === "number" && Number.isFinite(val) && val > 0) {
+    return Number(val.toFixed(2));
+  }
+  const str = cleanString(val);
+  if (!str) return undefined;
+  const stripped = str.replace(/[,₹$€£\s]|inr|rs\.?/gi, "");
+  const match = stripped.match(/^\d+(?:\.\d{1,2})?$/);
+  if (!match) {
+    const anyNum = stripped.match(/\d+(?:\.\d{1,2})?/);
+    if (!anyNum) return undefined;
+    const n = Number(anyNum[0]);
+    return Number.isFinite(n) && n > 0 ? Number(n.toFixed(2)) : undefined;
+  }
+  const n = Number(match[0]);
+  return Number.isFinite(n) && n > 0 ? Number(n.toFixed(2)) : undefined;
+}
+
 function pickField(
   normalizedMap: Map<string, string>,
   candidates: string[],
@@ -246,6 +265,12 @@ export function mapGoogleFormSubmission(
     cleanString(payload.paymentDetails) ||
     pickField(flatMap, ["payment details", "payment reference", "transaction id"]);
 
+  const paidAmount = parseCurrencyAmount(
+    payload.paidAmount !== undefined
+      ? payload.paidAmount
+      : pickField(flatMap, ["paid amount", "amount paid", "fee paid", "paid fee"]),
+  );
+
   const rawTimestamp =
     cleanString(payload.submittedAt) ||
     pickField(flatMap, ["timestamp", "registration date", "submitted at"]);
@@ -318,6 +343,7 @@ export function mapGoogleFormSubmission(
       courseDuration,
       startDate,
       registrationDate,
+      paidAmount,
       paymentDetails,
       notificationConsent: parseConsent(rawConsent),
       rawPayload: payload,

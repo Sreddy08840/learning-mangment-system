@@ -434,7 +434,7 @@ export async function sendOtpForActivation(params: {
     event: "MOBILE_OTP",
     studentName: tokenRecord.user.fullName,
     studentCode: tokenRecord.user.studentCode || tokenRecord.registration?.studentCode || "",
-    courseName: tokenRecord.registration?.courseName || "Avigenx LMS",
+    courseName: tokenRecord.registration?.courseName || "AVGOVA LMS",
     otpCode,
   });
 
@@ -613,6 +613,7 @@ export async function generateAndStoreDocuments(registrationId: string): Promise
     email: reg.email,
     mobileNumber: reg.mobileNumber,
     collegeName: reg.collegeName,
+    collegeType: reg.collegeType,
     rollNumber: reg.rollNumber,
     courseName: reg.courseName,
     courseDuration: reg.courseDuration,
@@ -754,6 +755,9 @@ export async function dispatchRegistrationEmails(params: {
     emailOtp = issued.emailOtp;
   }
 
+  const pause = (ms: number) =>
+    env.isTest ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms));
+
   const email1 = await sendRegistrationConfirmationEmail({
     to: reg.email,
     studentName: reg.fullName,
@@ -762,30 +766,48 @@ export async function dispatchRegistrationEmails(params: {
     courseDuration: reg.courseDuration,
   });
 
+  await pause(1200);
+
   const email2 = await sendOfferLetterEmail({
     to: reg.email,
     studentName: reg.fullName,
     studentCode: reg.studentCode,
     offerLetterNumber: reg.offerLetterNumber || "AVX-OFR",
     courseName: reg.courseName,
+    domainSelected: reg.domainSelected,
+    collegeName: reg.collegeName,
+    courseDuration: reg.courseDuration,
+    startDate: reg.startDate,
+    courseId: reg.courseId,
     pdfBuffer: offerBuf,
     fileName: offerName,
   });
 
+  await pause(1200);
+
   const invTotal = Number(reg.invoice?.totalAmount ?? 0);
+  const invPaid = Number(reg.invoice?.paidAmount ?? 0);
   const invCurrency = reg.invoice?.currency || "INR";
-  const email3 = await sendInvoiceEmail({
+  const invoiceMailParams = {
     to: reg.email,
     studentName: reg.fullName,
     studentCode: reg.studentCode,
     invoiceNumber: reg.invoiceNumber || reg.invoice?.invoiceNumber || "AVX-INV",
     courseName: reg.courseName,
     totalAmountFormatted: `${invCurrency} ${invTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`,
-    invoiceStatus: reg.invoiceStatus,
+    paidAmountFormatted: `${invCurrency} ${invPaid.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`,
+    invoiceStatus: reg.invoice?.status || reg.invoiceStatus,
     dueDateFormatted: (reg.invoice?.dueDate || new Date()).toLocaleDateString("en-IN"),
     pdfBuffer: invBuf,
     fileName: invName,
-  });
+  };
+  let email3 = await sendInvoiceEmail(invoiceMailParams);
+  if (!email3.sent) {
+    await pause(4000);
+    email3 = await sendInvoiceEmail(invoiceMailParams);
+  }
+
+  await pause(1200);
 
   const email4 = await sendLmsAccountActivationEmail({
     to: reg.email,
@@ -904,6 +926,7 @@ export async function dispatchRegistrationMobileNotifications(
 export async function syncRegistrationSheetStatus(registrationId: string) {
   const reg = await prisma.studentRegistration.findUnique({
     where: { id: registrationId },
+    include: { invoice: true },
   });
   if (!reg) throw new Error("Registration not found");
 
@@ -923,6 +946,7 @@ export async function syncRegistrationSheetStatus(registrationId: string) {
       offerLetterDriveUrl: reg.offerLetterDriveUrl,
       invoiceNumber: reg.invoiceNumber,
       invoiceStatus: reg.invoiceStatus,
+      paidAmount: reg.invoice ? Number(reg.invoice.paidAmount) : 0,
       invoiceDriveUrl: reg.invoiceDriveUrl,
       emailDeliveryStatus: reg.emailDeliveryStatus,
       smsDeliveryStatus: reg.smsDeliveryStatus,
@@ -981,27 +1005,38 @@ export async function processNewRegistrationPipeline(
   const offerLetterNumber = await generateOfferLetterNumber();
   const invoiceNumber = await generateInvoiceNumber();
 
-  const courseFee =
-    mapping?.defaultFee !== null && mapping?.defaultFee !== undefined
+  const hasSubmittedPaidAmount =
+    typeof input.paidAmount === "number" && Number.isFinite(input.paidAmount) && input.paidAmount > 0;
+
+  // A submitted Paid Amount is the fee the student already paid. Do not add tax
+  // on top of it, and do not leave a pending balance.
+  const courseFee = hasSubmittedPaidAmount
+    ? input.paidAmount!
+    : mapping?.defaultFee !== null && mapping?.defaultFee !== undefined
       ? Number(mapping.defaultFee)
       : course
         ? Number(course.price)
         : 0;
 
-  const taxPercent =
-    mapping?.taxPercent !== null && mapping?.taxPercent !== undefined
+  const taxPercent = hasSubmittedPaidAmount
+    ? 0
+    : mapping?.taxPercent !== null && mapping?.taxPercent !== undefined
       ? Number(mapping.taxPercent)
       : Number(settings.defaultTaxPercent || 0);
 
   const taxAmount = Number(((courseFee * taxPercent) / 100).toFixed(2));
   const totalAmount = Number((courseFee + taxAmount).toFixed(2));
 
+  const markPaidFromForm = hasSubmittedPaidAmount;
+  const initialInvoiceStatus = markPaidFromForm ? InvoiceStatus.PAID : InvoiceStatus.PENDING;
+  const initialPaidAmount = markPaidFromForm ? totalAmount : 0;
+
   const autoApprove =
     options?.autoApproveOverride !== undefined
       ? options.autoApproveOverride
       : settings.autoApproveFormRegistrations;
 
-  // 2. Save StudentRegistration & initial Invoice (NEVER auto-mark PAID!)
+  // 2. Save StudentRegistration & initial Invoice
   const registration = await prisma.studentRegistration.create({
     data: {
       idempotencyKey: input.idempotencyKey,
@@ -1024,7 +1059,9 @@ export async function processNewRegistrationPipeline(
       courseDuration: input.courseDuration,
       startDate: input.startDate || null,
       registrationDate: input.registrationDate,
-      paymentDetails: input.paymentDetails || null,
+      paymentDetails:
+        input.paymentDetails ||
+        (hasSubmittedPaidAmount ? `Form Paid Amount: INR ${input.paidAmount}` : null),
       notificationConsent: input.notificationConsent,
       rawPayload: input.rawPayload as any,
       registrationStatus: autoApprove ? RegistrationStatus.APPROVED : RegistrationStatus.PENDING,
@@ -1032,7 +1069,7 @@ export async function processNewRegistrationPipeline(
       approvedById: autoApprove ? options?.actorId || null : null,
       offerLetterNumber,
       invoiceNumber,
-      invoiceStatus: InvoiceStatus.PENDING,
+      invoiceStatus: initialInvoiceStatus,
       invoice: {
         create: {
           invoiceNumber,
@@ -1043,13 +1080,21 @@ export async function processNewRegistrationPipeline(
           taxPercent,
           taxAmount,
           totalAmount,
-          paidAmount: 0,
+          paidAmount: initialPaidAmount,
           currency: course?.currency || "INR",
-          status: InvoiceStatus.PENDING,
+          status: initialInvoiceStatus,
           dueDate: new Date(Date.now() + settings.defaultInvoiceDueDays * 24 * 60 * 60 * 1000),
+          ...(markPaidFromForm
+            ? {
+                paidAt: new Date(),
+                paymentMethod: "GOOGLE_FORM_PAID_AMOUNT",
+              }
+            : {}),
           notes: input.paymentDetails
-            ? `Submitted payment details (pending verification): ${input.paymentDetails}`
-            : null,
+            ? `Submitted payment details: ${input.paymentDetails}`
+            : hasSubmittedPaidAmount
+              ? `Paid amount received from registration form: ${course?.currency || "INR"} ${input.paidAmount}`
+              : null,
         },
       },
     },

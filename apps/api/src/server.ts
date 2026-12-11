@@ -10,7 +10,7 @@ const server = http.createServer(app);
 initializeSocketServer(server);
 
 server.listen(env.port, () => {
-  console.log(`Avigenx Solutions LMS API running at ${env.apiUrl} (port ${env.port})`);
+  console.log(`AVGOVA LMS API running at ${env.apiUrl} (port ${env.port})`);
 
   if (!env.isTest && isGoogleConfigured().configured) {
     const intervalMs = Number(process.env.GOOGLE_SHEET_POLL_INTERVAL_MS || 20000);

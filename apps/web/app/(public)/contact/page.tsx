@@ -23,7 +23,7 @@ export default function ContactPage() {
         method: "POST",
         body: JSON.stringify({ name, email, subject, message }),
       });
-      toast.success("Message sent to Avigenx Solutions! We will respond shortly.");
+      toast.success("Message sent to AVGOVA SOLUTIONS PRIVATE LIMITED! We will respond shortly.");
       setName("");
       setEmail("");
       setSubject("");
@@ -39,21 +39,21 @@ export default function ContactPage() {
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
       <div className="mb-10 max-w-2xl">
         <p className="text-xs font-bold uppercase tracking-wider text-brand-blue">
-          Avigenx Solutions Support
+          AVGOVA SOLUTIONS PRIVATE LIMITED Support
         </p>
         <h1 className="mt-2 text-3xl font-extrabold text-foreground sm:text-4xl">Contact Us</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Questions about courses, mentor applications, enterprise cohorts, or certificates? Reach
-          out to the Avigenx Solutions team.
+          out to the AVGOVA SOLUTIONS PRIVATE LIMITED team.
         </p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
           {[
-            { icon: Mail, title: "Email", value: "support@avigenxsolutions.com" },
+            { icon: Mail, title: "Email", value: "support@avgovasolutions.com" },
             { icon: Phone, title: "Phone", value: "+91 80 4120 8890" },
-            { icon: MapPin, title: "Campus", value: "Avigenx Solutions, Bengaluru, India" },
+            { icon: MapPin, title: "Campus", value: "AVGOVA SOLUTIONS PRIVATE LIMITED, Bengaluru, India" },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -116,7 +116,7 @@ export default function ContactPage() {
                   required
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Tell us how Avigenx Solutions can help..."
+                  placeholder="Tell us how AVGOVA SOLUTIONS PRIVATE LIMITED can help..."
                   rows={5}
                 />
               </div>

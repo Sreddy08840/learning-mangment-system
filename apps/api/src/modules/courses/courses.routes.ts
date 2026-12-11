@@ -324,7 +324,7 @@ router.post("/:id/submit", authenticate, requireApprovedMentor, async (req, res,
     return sendSuccess(
       res,
       updated,
-      autoPublish ? "Course published" : "Course submitted for Avigenx Solutions approval",
+      autoPublish ? "Course published" : "Course submitted for AVGOVA SOLUTIONS PRIVATE LIMITED approval",
     );
   } catch (err) {
     next(err);

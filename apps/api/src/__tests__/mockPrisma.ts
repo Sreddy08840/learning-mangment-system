@@ -32,9 +32,9 @@ export function createInMemoryPrisma() {
     platformSetting: [
       {
         id: "default",
-        platformName: "Avigenx LMS",
-        institutionName: "Avigenx Solutions",
-        supportEmail: "support@avigenxsolutions.com",
+        platformName: "AVGOVA LMS",
+        institutionName: "AVGOVA SOLUTIONS PRIVATE LIMITED",
+        supportEmail: "support@avgovasolutions.com",
         allowMentorSignup: true,
         requireCourseApproval: true,
         platformFeePercent: 10,

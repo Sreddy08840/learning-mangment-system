@@ -45,7 +45,7 @@ export default function MentorsDirectoryPage() {
           </p>
           <h1 className="mt-1 text-3xl font-extrabold text-foreground">Mentor Directory</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Meet the industry practitioners vetted by Avigenx Solutions administrators.
+            Meet the industry practitioners vetted by AVGOVA SOLUTIONS PRIVATE LIMITED administrators.
           </p>
         </div>
 

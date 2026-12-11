@@ -53,7 +53,7 @@ import { createApp } from "../app";
 
 const app = createApp();
 
-describe("Avigenx Solutions LMS — Full Integration Suite", () => {
+describe("AVGOVA LMS — Full Integration Suite", () => {
   let adminToken = "";
   let mentorToken = "";
   let mentorId = "";
@@ -77,9 +77,9 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
     const adminHash = await bcrypt.hash("Admin@1234", 10);
     const admin = await mockPrisma.user.create({
       data: {
-        email: "admin@avigenxsolutions.com",
+        email: "admin@avgovasolutions.com",
         passwordHash: adminHash,
-        fullName: "Avigenx Admin",
+        fullName: "AVGOVA Admin",
         role: "ADMIN",
         status: "ACTIVE",
       },
@@ -93,7 +93,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
   it("registers student and mentor accounts, logs in, rotates refresh token, and blocks reuse", async () => {
     const stu1 = await request(app).post("/api/auth/register").send({
       fullName: "Ananya Verma",
-      email: "ananya@student.avigenx.com",
+      email: "ananya@student.avgovasolutions.com",
       password: "Password1",
       role: "STUDENT",
     });
@@ -105,7 +105,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
 
     const stu2 = await request(app).post("/api/auth/register").send({
       fullName: "Kabir Singh",
-      email: "kabir@student.avigenx.com",
+      email: "kabir@student.avgovasolutions.com",
       password: "Password1",
       role: "STUDENT",
     });
@@ -114,7 +114,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
 
     const men = await request(app).post("/api/auth/register").send({
       fullName: "Dr. Priya Nair",
-      email: "priya@avigenxsolutions.com",
+      email: "priya@avgovasolutions.com",
       password: "Password1",
       role: "MENTOR",
       headline: "Cloud Architect",
@@ -128,14 +128,14 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
 
     // Invalid password rejected
     const badLogin = await request(app).post("/api/auth/login").send({
-      email: "ananya@student.avigenx.com",
+      email: "ananya@student.avgovasolutions.com",
       password: "WrongPassword1",
     });
     expect(badLogin.status).toBe(401);
 
     // Admin login
     const adminLogin = await request(app).post("/api/auth/login").send({
-      email: "admin@avigenxsolutions.com",
+      email: "admin@avgovasolutions.com",
       password: "Admin@1234",
     });
     expect(adminLogin.status).toBe(200);
@@ -239,7 +239,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
       .send({
         moduleId,
         title: "Lesson 1: Intro (Preview)",
-        videoUrl: "https://cdn.avigenx.test/preview.mp4",
+        videoUrl: "https://cdn.avgova.test/preview.mp4",
         durationSeconds: 300,
         isPreview: true,
       });
@@ -252,7 +252,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
       .send({
         moduleId,
         title: "Lesson 2: Advanced Patterns",
-        videoUrl: "https://cdn.avigenx.test/secret-lesson2.mp4",
+        videoUrl: "https://cdn.avgova.test/secret-lesson2.mp4",
         durationSeconds: 600,
         isPreview: false,
       });
@@ -312,7 +312,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
       .get(`/api/courses/${freeCourseId}`)
       .set("Authorization", `Bearer ${student1Token}`);
     const lessons = details.body.data.modules[0].lessons;
-    expect(lessons[0].videoUrl).toBe("https://cdn.avigenx.test/preview.mp4");
+    expect(lessons[0].videoUrl).toBe("https://cdn.avgova.test/preview.mp4");
     expect(lessons[1].videoUrl).toBeNull();
     expect(lessons[1].locked).toBe(true);
 
@@ -573,7 +573,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
       .set("Authorization", `Bearer ${student1Token}`)
       .send({
         fullName: "Blocked User",
-        email: "blocked@avigenx.com",
+        email: "blocked@avgovasolutions.com",
         password: "Password1",
       });
     expect(nonAdminRes.status).toBe(403);
@@ -584,7 +584,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         fullName: "Provisioned Student",
-        email: "provisioned.student@avigenx.com",
+        email: "provisioned.student@avgovasolutions.com",
         password: "StuPass123",
         education: "B.Tech CS",
         courseIds: [freeCourseId],
@@ -595,7 +595,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
 
     // Provisioned student can immediately sign in and access assigned course
     const stuLogin = await request(app).post("/api/auth/login").send({
-      email: "provisioned.student@avigenx.com",
+      email: "provisioned.student@avgovasolutions.com",
       password: "StuPass123",
     });
     expect(stuLogin.status).toBe(200);
@@ -625,7 +625,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         fullName: "Provisioned Mentor",
-        email: "provisioned.mentor@avigenxsolutions.com",
+        email: "provisioned.mentor@avgovasolutions.com",
         password: "MenPass123",
         headline: "DevOps Architect",
         expertise: ["Docker", "Kubernetes"],
@@ -641,14 +641,14 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         fullName: "Duplicate Mentor",
-        email: "provisioned.mentor@avigenxsolutions.com",
+        email: "provisioned.mentor@avgovasolutions.com",
         password: "MenPass123",
       });
     expect(dupMen.status).toBe(409);
 
     // Provisioned mentor can sign in and immediately create a course
     const menLogin = await request(app).post("/api/auth/login").send({
-      email: "provisioned.mentor@avigenxsolutions.com",
+      email: "provisioned.mentor@avgovasolutions.com",
       password: "MenPass123",
     });
     expect(menLogin.status).toBe(200);
@@ -673,13 +673,13 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
     expect(resetRes.status).toBe(200);
 
     const oldPassLogin = await request(app).post("/api/auth/login").send({
-      email: "provisioned.student@avigenx.com",
+      email: "provisioned.student@avgovasolutions.com",
       password: "StuPass123",
     });
     expect(oldPassLogin.status).toBe(401);
 
     const newPassLogin = await request(app).post("/api/auth/login").send({
-      email: "provisioned.student@avigenx.com",
+      email: "provisioned.student@avgovasolutions.com",
       password: "NewStuPass99",
     });
     expect(newPassLogin.status).toBe(200);
@@ -734,7 +734,7 @@ describe("Avigenx Solutions LMS — Full Integration Suite", () => {
       .set("x-folder", "resources")
       .set("x-file-name", "study-notes.pdf")
       .set("Content-Type", "application/pdf")
-      .send(Buffer.from("%PDF-1.4\n%Avigenx Study Material\n"));
+      .send(Buffer.from("%PDF-1.4\n%AVGOVA Study Material\n"));
     expect(pdfUpload.status).toBe(201);
     expect(pdfUpload.body.data.fileUrl).toContain("/api/uploads/files/resources/");
 

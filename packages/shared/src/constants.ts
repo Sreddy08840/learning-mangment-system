@@ -1,8 +1,8 @@
 export const BRAND = {
-  institutionName: "Avigenx Solutions",
-  platformName: "Avigenx LMS",
+  institutionName: "AVGOVA SOLUTIONS PRIVATE LIMITED",
+  platformName: "AVGOVA LMS",
   tagline: "Learn. Build. Grow.",
-  supportEmail: "support@avigenxsolutions.com",
+  supportEmail: "support@avgovasolutions.com",
   colors: {
     primary: "#14213D",
     secondary: "#2563EB",

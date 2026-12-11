@@ -29,7 +29,7 @@ const PORTAL_META: Record<
     subtitle: "Sign in to access your enrolled courses, live classes, quizzes, and certificates.",
     badge: "STUDENT LMS · PORT 3000",
     port: "3000",
-    demoEmail: "ananya.verma@student.avigenx.com",
+    demoEmail: "ananya.verma@student.avgovasolutions.com",
     icon: GraduationCap,
   },
   MENTOR: {
@@ -37,15 +37,15 @@ const PORTAL_META: Record<
     subtitle: "Sign in to build courses, host live classes, grade assignments, and chat with students.",
     badge: "MENTOR PORTAL · PORT 3001",
     port: "3001",
-    demoEmail: "priya.nair@avigenxsolutions.com",
+    demoEmail: "priya.nair@avgovasolutions.com",
     icon: Users,
   },
   ADMIN: {
     title: "Administrator Sign In",
-    subtitle: "Sign in to manage mentors, approve courses, monitor payments, and govern Avigenx LMS.",
+    subtitle: "Sign in to manage mentors, approve courses, monitor payments, and govern AVGOVA LMS.",
     badge: "ADMIN PORTAL · PORT 3002",
     port: "3002",
-    demoEmail: "admin@avigenxsolutions.com",
+    demoEmail: "admin@avgovasolutions.com",
     icon: ShieldCheck,
   },
 };
@@ -143,7 +143,7 @@ export function PortalLoginCard({ expectedRole }: { expectedRole: UserRole }) {
               <Lock className="h-3.5 w-3.5 text-brand-blue" /> Seeded {expectedRole} Account
             </p>
             <p>Email: {meta.demoEmail}</p>
-            <p>Password: Avigenx@123</p>
+            <p>Password: AVGOVA@123</p>
           </div>
 
           {expectedRole !== "ADMIN" ? (

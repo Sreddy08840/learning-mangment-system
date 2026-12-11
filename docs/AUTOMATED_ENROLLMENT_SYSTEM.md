@@ -1,6 +1,6 @@
-# Avigenx Solutions – Automated Student Enrollment & Document Generation System
+# AVGOVA SOLUTIONS PRIVATE LIMITED – Automated Student Enrollment & Document Generation System
 
-This document describes the integrated Automated Student Registration, Offer Letter & Invoice PDF Generation, LMS Account Provisioning, Notification Delivery, Google Sheets Synchronization, and Google Drive Archival system built into **Avigenx LMS**.
+This document describes the integrated Automated Student Registration, Offer Letter & Invoice PDF Generation, LMS Account Provisioning, Notification Delivery, Google Sheets Synchronization, and Google Drive Archival system built into **AVGOVA LMS**.
 
 ---
 
@@ -98,10 +98,10 @@ Because Google Spreadsheets and Drive folders are private, configure a Google Cl
 - **Resend:** Set `RESEND_API_KEY` and `EMAIL_FROM` in `.env`.
 - **SMTP Fallback:** Leave `RESEND_API_KEY` unset/placeholder and configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, and `SMTP_PASS`.
 - All 4 emails are sent with PDF attachments where applicable:
-  1. `Your Registration is Successful – Avigenx Solutions`
-  2. `Your Offer Letter – Avigenx Solutions` (attaches `Offer_Letter_<STUDENT_ID>_<STUDENT_NAME>.pdf`)
-  3. `Your Course Invoice – Avigenx Solutions` (attaches `Invoice_<STUDENT_ID>_<INVOICE_NUMBER>.pdf`)
-  4. `Your LMS Account is Ready – Avigenx Solutions` (includes Student ID, LMS login URL, activation link `/activate-account?token=...`, and Email OTP)
+  1. `Your Registration is Successful – AVGOVA SOLUTIONS PRIVATE LIMITED`
+  2. `Your Offer Letter – AVGOVA SOLUTIONS PRIVATE LIMITED` (attaches `Offer_Letter_<STUDENT_ID>_<STUDENT_NAME>.pdf`)
+  3. `Your Course Invoice – AVGOVA SOLUTIONS PRIVATE LIMITED` (attaches `Invoice_<STUDENT_ID>_<INVOICE_NUMBER>.pdf`)
+  4. `Your LMS Account is Ready – AVGOVA SOLUTIONS PRIVATE LIMITED` (includes Student ID, LMS login URL, activation link `/activate-account?token=...`, and Email OTP)
 
 ### Mobile SMS / WhatsApp
 Set `MOBILE_NOTIFICATION_PROVIDER` to one of:

@@ -191,7 +191,7 @@ router.post(
         notes: {
           courseId: course.id,
           studentId: req.user!.id,
-          institution: "Avigenx Solutions",
+          institution: "AVGOVA SOLUTIONS PRIVATE LIMITED",
         },
       });
 

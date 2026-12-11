@@ -75,7 +75,7 @@ export default function MentorProfilePage() {
               <div>
                 <h1 className="text-2xl font-extrabold text-foreground">{mentor.fullName}</h1>
                 <p className="text-sm text-muted-foreground">
-                  {mentor.mentorProfile?.headline || "Approved Avigenx Mentor"}
+                  {mentor.mentorProfile?.headline || "Approved AVGOVA Mentor"}
                 </p>
               </div>
             </div>

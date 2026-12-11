@@ -24,25 +24,25 @@ export function generateCertificatePdfBuffer(params: {
 
     // Background & decorative borders
     doc.rect(0, 0, width, height).fill("#F8FAFC");
-    doc.lineWidth(6).strokeColor("#14213D").rect(24, 24, width - 48, height - 48).stroke();
-    doc.lineWidth(1.5).strokeColor("#06B6D4").rect(36, 36, width - 72, height - 72).stroke();
+    doc.lineWidth(6).strokeColor("#0B3A5E").rect(24, 24, width - 48, height - 48).stroke();
+    doc.lineWidth(1.5).strokeColor("#2E9BD6").rect(36, 36, width - 72, height - 72).stroke();
 
     // Header Band
-    doc.rect(36, 36, width - 72, 86).fill("#14213D");
+    doc.rect(36, 36, width - 72, 86).fill("#0B3A5E");
     doc
       .fillColor("#FFFFFF")
       .fontSize(24)
       .font("Helvetica-Bold")
-      .text("AVIGENX SOLUTIONS", 0, 56, { align: "center" });
+      .text("AVGOVA SOLUTIONS PRIVATE LIMITED", 0, 56, { align: "center" });
     doc
-      .fillColor("#06B6D4")
+      .fillColor("#2E9BD6")
       .fontSize(12)
       .font("Helvetica")
-      .text("AVIGENX LMS  •  LEARN. BUILD. GROW.", 0, 88, { align: "center" });
+      .text("AVGOVA LMS  •  LEARN. BUILD. GROW.", 0, 88, { align: "center" });
 
     // Certificate Title
     doc
-      .fillColor("#2563EB")
+      .fillColor("#0A5C8E")
       .fontSize(14)
       .font("Helvetica-Bold")
       .text("CERTIFICATE OF COMPLETION", 0, 154, { align: "center", characterSpacing: 2 });
@@ -71,7 +71,7 @@ export function generateCertificatePdfBuffer(params: {
 
     // Course Title
     doc
-      .fillColor("#14213D")
+      .fillColor("#0B3A5E")
       .fontSize(22)
       .font("Helvetica-Bold")
       .text(params.courseTitle, 70, 316, { align: "center", width: width - 140 });
@@ -88,7 +88,7 @@ export function generateCertificatePdfBuffer(params: {
       .fillColor("#64748B")
       .fontSize(10)
       .font("Helvetica")
-      .text("Course Mentor, Avigenx Solutions", 90, footerY + 28, { width: 200, align: "center" });
+      .text("Course Mentor, AVGOVA SOLUTIONS PRIVATE LIMITED", 90, footerY + 28, { width: 200, align: "center" });
 
     doc
       .moveTo(width - 290, footerY)
@@ -100,7 +100,7 @@ export function generateCertificatePdfBuffer(params: {
       .fillColor("#0F172A")
       .fontSize(13)
       .font("Helvetica-Bold")
-      .text("Avigenx Academic Board", width - 290, footerY + 10, { width: 200, align: "center" });
+      .text("AVGOVA Academic Board", width - 290, footerY + 10, { width: 200, align: "center" });
     doc
       .fillColor("#64748B")
       .fontSize(10)
@@ -111,7 +111,7 @@ export function generateCertificatePdfBuffer(params: {
       });
 
     doc
-      .fillColor("#2563EB")
+      .fillColor("#0A5C8E")
       .fontSize(10)
       .font("Helvetica-Bold")
       .text(`Certificate ID: ${params.certificateCode}`, 0, height - 68, { align: "center" });

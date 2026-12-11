@@ -59,7 +59,7 @@ function RegisterFormInner() {
       toast.success(
         role === "MENTOR"
           ? "Mentor application submitted! Awaiting admin approval."
-          : "Welcome to Avigenx Solutions LMS!",
+          : "Welcome to AVGOVA LMS!",
       );
 
       if (role === "MENTOR" && typeof window !== "undefined" && window.location.port === "3000") {
@@ -81,9 +81,9 @@ function RegisterFormInner() {
           <div className="mx-auto">
             <BrandLogo />
           </div>
-          <CardTitle className="text-2xl">Join Avigenx Solutions</CardTitle>
+          <CardTitle className="text-2xl">Join AVGOVA SOLUTIONS PRIVATE LIMITED</CardTitle>
           <CardDescription>
-            Register as a Student or apply to teach as an approved Avigenx Mentor.
+            Register as a Student or apply to teach as an approved AVGOVA Mentor.
           </CardDescription>
         </CardHeader>
 
@@ -158,7 +158,7 @@ function RegisterFormInner() {
             {role === "MENTOR" ? (
               <div className="space-y-4 rounded-xl border border-border bg-muted/30 p-4">
                 <p className="text-xs font-semibold text-brand-blue">
-                  Mentor applications require Avigenx Solutions admin approval before course
+                  Mentor applications require AVGOVA SOLUTIONS PRIVATE LIMITED admin approval before course
                   publishing.
                 </p>
                 <div className="grid gap-4 sm:grid-cols-2">

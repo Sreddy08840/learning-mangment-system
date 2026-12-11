@@ -73,7 +73,7 @@ export default function AdminOperationsPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           <CardHeader>
-            <CardTitle>Avigenx LMS Platform Settings</CardTitle>
+            <CardTitle>AVGOVA LMS Platform Settings</CardTitle>
           </CardHeader>
           <CardContent>
             {settings ? (

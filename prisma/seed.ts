@@ -4,9 +4,9 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding Avigenx Solutions LMS database...");
+  console.log("Seeding AVGOVA LMS database...");
 
-  const defaultPassword = await bcrypt.hash("Avigenx@123", 12);
+  const defaultPassword = await bcrypt.hash("AVGOVA@123", 12);
 
   // 1. Platform settings
   await prisma.platformSetting.upsert({
@@ -14,9 +14,9 @@ async function main() {
     update: {},
     create: {
       id: "default",
-      platformName: "Avigenx LMS",
-      institutionName: "Avigenx Solutions",
-      supportEmail: "support@avigenxsolutions.com",
+      platformName: "AVGOVA LMS",
+      institutionName: "AVGOVA SOLUTIONS PRIVATE LIMITED",
+      supportEmail: "support@avgovasolutions.com",
       allowMentorSignup: true,
       requireCourseApproval: true,
       platformFeePercent: 10.0,
@@ -27,10 +27,10 @@ async function main() {
 
   // 2. Users (Admin, Approved Mentors, Pending Mentor, Students)
   const admin = await prisma.user.upsert({
-    where: { email: "admin@avigenxsolutions.com" },
+    where: { email: "admin@avgovasolutions.com" },
     update: {},
     create: {
-      email: "admin@avigenxsolutions.com",
+      email: "admin@avgovasolutions.com",
       passwordHash: defaultPassword,
       fullName: "Aarav Mehta",
       role: Role.ADMIN,
@@ -40,10 +40,10 @@ async function main() {
   });
 
   const mentor1 = await prisma.user.upsert({
-    where: { email: "priya.nair@avigenxsolutions.com" },
+    where: { email: "priya.nair@avgovasolutions.com" },
     update: {},
     create: {
-      email: "priya.nair@avigenxsolutions.com",
+      email: "priya.nair@avgovasolutions.com",
       passwordHash: defaultPassword,
       fullName: "Dr. Priya Nair",
       role: Role.MENTOR,
@@ -55,8 +55,8 @@ async function main() {
           bio: "12+ years building distributed TypeScript, Next.js, and PostgreSQL platforms at enterprise scale.",
           expertise: ["TypeScript", "Next.js", "PostgreSQL", "System Design", "Node.js"],
           experienceYears: 12,
-          linkedinUrl: "https://linkedin.com/in/priya-nair-avigenx",
-          githubUrl: "https://github.com/priyanair-avigenx",
+          linkedinUrl: "https://linkedin.com/in/priya-nair-avgova",
+          githubUrl: "https://github.com/priyanair-avgova",
           approvalStatus: MentorApprovalStatus.APPROVED,
           approvedAt: new Date(),
           approvedById: admin.id,
@@ -66,10 +66,10 @@ async function main() {
   });
 
   const mentor2 = await prisma.user.upsert({
-    where: { email: "rohan.kapoor@avigenxsolutions.com" },
+    where: { email: "rohan.kapoor@avgovasolutions.com" },
     update: {},
     create: {
-      email: "rohan.kapoor@avigenxsolutions.com",
+      email: "rohan.kapoor@avgovasolutions.com",
       passwordHash: defaultPassword,
       fullName: "Rohan Kapoor",
       role: Role.MENTOR,
@@ -81,7 +81,7 @@ async function main() {
           bio: "Specializes in production Python pipelines, LLM engineering, and cloud MLOps architecture.",
           expertise: ["Python", "AI Engineering", "Data Pipelines", "Docker", "Kubernetes"],
           experienceYears: 9,
-          linkedinUrl: "https://linkedin.com/in/rohan-kapoor-avigenx",
+          linkedinUrl: "https://linkedin.com/in/rohan-kapoor-avgova",
           approvalStatus: MentorApprovalStatus.APPROVED,
           approvedAt: new Date(),
           approvedById: admin.id,
@@ -91,10 +91,10 @@ async function main() {
   });
 
   await prisma.user.upsert({
-    where: { email: "neha.sharma@avigenxsolutions.com" },
+    where: { email: "neha.sharma@avgovasolutions.com" },
     update: {},
     create: {
-      email: "neha.sharma@avigenxsolutions.com",
+      email: "neha.sharma@avgovasolutions.com",
       passwordHash: defaultPassword,
       fullName: "Neha Sharma",
       role: Role.MENTOR,
@@ -113,10 +113,10 @@ async function main() {
   });
 
   const student1 = await prisma.user.upsert({
-    where: { email: "ananya.verma@student.avigenx.com" },
+    where: { email: "ananya.verma@student.avgovasolutions.com" },
     update: {},
     create: {
-      email: "ananya.verma@student.avigenx.com",
+      email: "ananya.verma@student.avgovasolutions.com",
       passwordHash: defaultPassword,
       fullName: "Ananya Verma",
       role: Role.STUDENT,
@@ -135,10 +135,10 @@ async function main() {
   });
 
   const student2 = await prisma.user.upsert({
-    where: { email: "kabir.singh@student.avigenx.com" },
+    where: { email: "kabir.singh@student.avgovasolutions.com" },
     update: {},
     create: {
-      email: "kabir.singh@student.avigenx.com",
+      email: "kabir.singh@student.avgovasolutions.com",
       passwordHash: defaultPassword,
       fullName: "Kabir Singh",
       role: Role.STUDENT,
@@ -204,7 +204,7 @@ async function main() {
       slug: "production-nextjs-express-postgresql-bootcamp",
       subtitle: "Architect, secure, and deploy enterprise-grade TypeScript web applications.",
       description:
-        "Learn how senior engineers at Avigenx Solutions design scalable full-stack platforms using Next.js App Router, Express REST APIs, Prisma ORM, PostgreSQL, JWT rotation, and automated testing.",
+        "Learn how senior engineers at AVGOVA SOLUTIONS PRIVATE LIMITED design scalable full-stack platforms using Next.js App Router, Express REST APIs, Prisma ORM, PostgreSQL, JWT rotation, and automated testing.",
       courseType: CourseType.PAID,
       price: 4999.0,
       currency: "INR",
@@ -233,7 +233,7 @@ async function main() {
       slug: "typescript-clean-architecture-foundations",
       subtitle: "Free foundational program to write maintainable, type-safe production code.",
       description:
-        "Start your software engineering journey with Avigenx Solutions. Master TypeScript strict mode, Zod validation, modular architecture, and automated unit testing.",
+        "Start your software engineering journey with AVGOVA SOLUTIONS PRIVATE LIMITED. Master TypeScript strict mode, Zod validation, modular architecture, and automated unit testing.",
       courseType: CourseType.FREE,
       price: 0,
       currency: "INR",
@@ -299,9 +299,9 @@ async function main() {
               resources: {
                 create: [
                   {
-                    title: "Avigenx Architecture Checklist (PDF)",
+                    title: "AVGOVA Architecture Checklist (PDF)",
                     resourceType: ResourceType.PDF,
-                    fileUrl: "https://docs.avigenxsolutions.com/resources/architecture-checklist.pdf",
+                    fileUrl: "https://docs.avgovasolutions.com/resources/architecture-checklist.pdf",
                   },
                 ],
               },
@@ -424,7 +424,7 @@ async function main() {
     });
 
     await prisma.payment.upsert({
-      where: { razorpayOrderId: "order_seed_avigenx_001" },
+      where: { razorpayOrderId: "order_seed_avgova_001" },
       update: {},
       create: {
         studentId: student1.id,
@@ -433,8 +433,8 @@ async function main() {
         amount: 4999.0,
         currency: "INR",
         status: PaymentStatus.PAID,
-        razorpayOrderId: "order_seed_avigenx_001",
-        razorpayPaymentId: "pay_seed_avigenx_001",
+        razorpayOrderId: "order_seed_avgova_001",
+        razorpayPaymentId: "pay_seed_avgova_001",
         paidAt: new Date(),
       },
     });
@@ -575,7 +575,7 @@ async function main() {
         {
           conversationId: convo.id,
           senderId: mentor1.id,
-          content: "Welcome to Avigenx LMS! Feel free to reach out anytime about Module 1.",
+          content: "Welcome to AVGOVA LMS! Feel free to reach out anytime about Module 1.",
           isRead: true,
           readAt: new Date(),
         },
@@ -594,7 +594,7 @@ async function main() {
     await prisma.notification.create({
       data: {
         userId: student1.id,
-        title: "Welcome to Avigenx Solutions LMS",
+        title: "Welcome to AVGOVA LMS",
         body: "Your learning workspace is ready. Explore courses, join live classes, and earn verified certificates.",
         linkUrl: "/student",
       },
@@ -631,10 +631,10 @@ async function main() {
           userId: mentor1.id,
           courseId: course2.id,
           reviewerName: "Dr. Priya Nair",
-          reviewerRole: "Principal Mentor, Avigenx Solutions",
+          reviewerRole: "Principal Mentor, AVGOVA SOLUTIONS PRIVATE LIMITED",
           rating: 5,
           comment:
-            "Avigenx LMS gives mentors and students one unified workspace for recorded lectures, PDF study materials, quizzes, and live coaching.",
+            "AVGOVA LMS gives mentors and students one unified workspace for recorded lectures, PDF study materials, quizzes, and live coaching.",
           status: "APPROVED",
           isFeatured: true,
         },
@@ -643,10 +643,10 @@ async function main() {
   }
 
   console.log("Seed completed successfully.");
-  console.log("Demo credentials (password: Avigenx@123):");
-  console.log("  Admin:   admin@avigenxsolutions.com");
-  console.log("  Mentor:  priya.nair@avigenxsolutions.com");
-  console.log("  Student: ananya.verma@student.avigenx.com");
+  console.log("Demo credentials (password: AVGOVA@123):");
+  console.log("  Admin:   admin@avgovasolutions.com");
+  console.log("  Mentor:  priya.nair@avgovasolutions.com");
+  console.log("  Student: ananya.verma@student.avgovasolutions.com");
 }
 
 main()

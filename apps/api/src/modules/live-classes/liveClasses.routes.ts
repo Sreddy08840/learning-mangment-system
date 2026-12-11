@@ -169,7 +169,7 @@ router.post("/:id/remind", requireApprovedMentor, async (req, res, next) => {
           body: `Your live class for "${liveClass.course.title}" starts on ${liveClass.scheduledAt.toUTCString()}.`,
           linkUrl: "/student/live-classes",
           sendEmail: true,
-          emailSubject: `Reminder: ${liveClass.title} | Avigenx LMS`,
+          emailSubject: `Reminder: ${liveClass.title} | AVGOVA LMS`,
           ctaLabel: "View Live Class",
         }),
       ),

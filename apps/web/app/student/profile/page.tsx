@@ -202,6 +202,9 @@ export default function StudentProfilePage() {
                   <p className="text-muted-foreground">
                     Duration: {reg.courseDuration} &middot; Offer No: {reg.offerLetterNumber || "—"} &middot; Invoice:{" "}
                     {reg.invoiceNumber || "—"} ({reg.invoiceStatus})
+                    {reg.invoice
+                      ? ` · Paid ${formatCurrency(reg.invoice.paidAmount, reg.invoice.currency || "INR")}`
+                      : ""}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

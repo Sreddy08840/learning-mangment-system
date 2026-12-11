@@ -1,4 +1,4 @@
-# Avigenx LMS — Deployment & Credentials Guide
+# AVGOVA LMS — Deployment & Credentials Guide
 
 ## Required Environment Variables
 
@@ -12,7 +12,7 @@
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook HMAC verification | For webhooks |
 | `STORAGE_PROVIDER` / `STORAGE_BUCKET` / keys | AWS S3 or Cloudflare R2 presigned uploads | For file uploads |
 | `MUX_TOKEN_ID` / `MUX_TOKEN_SECRET` | Mux direct video uploads & playback | For Mux streaming |
-| `RESEND_API_KEY` / `EMAIL_FROM` | Branded Avigenx Solutions email notifications | For email delivery |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Branded AVGOVA SOLUTIONS PRIVATE LIMITED email notifications | For email delivery |
 
 ## Production Build & Launch
 

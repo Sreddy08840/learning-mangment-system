@@ -11,12 +11,12 @@ export function PublicFooter() {
           <div className="space-y-4">
             <BrandLogo darkText />
             <p className="text-sm leading-relaxed text-slate-300">
-              Avigenx Solutions delivers structured technical education, live mentor coaching,
+              AVGOVA SOLUTIONS PRIVATE LIMITED delivers structured technical education, live mentor coaching,
               hands-on projects, and verified career credentials. Learn. Build. Grow.
             </p>
             <div className="flex items-center gap-3 text-slate-300">
               <a
-                href="https://avigenxsolutions.com"
+                href="https://avgovasolutions.com"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Website"
@@ -75,7 +75,7 @@ export function PublicFooter() {
 
           <div>
             <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider text-brand-cyan">
-              Avigenx Solutions
+              AVGOVA SOLUTIONS PRIVATE LIMITED
             </h4>
             <ul className="space-y-2.5 text-sm text-slate-300">
               <li>
@@ -113,7 +113,7 @@ export function PublicFooter() {
             <ul className="space-y-3 text-sm text-slate-300">
               <li className="flex items-start gap-2.5">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" />
-                <span>support@avigenxsolutions.com</span>
+                <span>support@avgovasolutions.com</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" />
@@ -121,15 +121,15 @@ export function PublicFooter() {
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-cyan" />
-                <span>Avigenx Solutions Campus, Bengaluru, India</span>
+                <span>AVGOVA SOLUTIONS PRIVATE LIMITED Campus, Bengaluru, India</span>
               </li>
             </ul>
           </div>
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row">
-          <p>&copy; {new Date().getFullYear()} Avigenx Solutions. All rights reserved.</p>
-          <p>Avigenx LMS &mdash; Learn. Build. Grow.</p>
+          <p>&copy; {new Date().getFullYear()} AVGOVA SOLUTIONS PRIVATE LIMITED. All rights reserved.</p>
+          <p>AVGOVA LMS &mdash; Learn. Build. Grow.</p>
         </div>
       </div>
     </footer>

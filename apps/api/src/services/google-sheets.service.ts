@@ -11,6 +11,7 @@ export const SHEET_SYNC_COLUMNS = [
   "Offer Letter Drive URL",
   "Invoice Number",
   "Invoice Status",
+  "Amount Paid",
   "Invoice Drive URL",
   "Email Delivery Status",
   "SMS Delivery Status",
@@ -33,6 +34,7 @@ export interface SheetSyncRowData {
   offerLetterDriveUrl?: string | null;
   invoiceNumber?: string | null;
   invoiceStatus: string;
+  paidAmount?: number | null;
   invoiceDriveUrl?: string | null;
   emailDeliveryStatus: string;
   smsDeliveryStatus: string;
@@ -196,6 +198,8 @@ export async function syncRegistrationToGoogleSheet(
       "Offer Letter Drive URL": data.offerLetterDriveUrl || "",
       "Invoice Number": data.invoiceNumber || "",
       "Invoice Status": data.invoiceStatus,
+      "Amount Paid":
+        data.paidAmount !== undefined && data.paidAmount !== null ? String(data.paidAmount) : "",
       "Invoice Drive URL": data.invoiceDriveUrl || "",
       "Email Delivery Status": data.emailDeliveryStatus,
       "SMS Delivery Status": data.smsDeliveryStatus,

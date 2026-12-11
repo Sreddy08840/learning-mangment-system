@@ -43,6 +43,18 @@ export function resolveLocalDocumentPath(localPath: string | null | undefined): 
   return fs.existsSync(resolved) ? resolved : null;
 }
 
+function resolveAssetPath(fileName: string): string | null {
+  const candidates = [
+    path.resolve(__dirname, "../../assets", fileName),
+    path.resolve(__dirname, "../assets", fileName),
+    path.resolve(process.cwd(), "assets", fileName),
+    path.resolve(process.cwd(), "apps/api/assets", fileName),
+    path.resolve(process.cwd(), "apps/web/public/images", fileName),
+    path.resolve(__dirname, "../../../web/public/images", fileName),
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
 function formatPdfDate(d?: Date | null): string {
   if (!d) return "To Be Confirmed";
   return d.toLocaleDateString("en-IN", {
@@ -50,6 +62,27 @@ function formatPdfDate(d?: Date | null): string {
     month: "short",
     year: "numeric",
   });
+}
+
+function computeEndDate(startDate?: Date | null, duration?: string): Date | null {
+  if (!startDate || !duration) return null;
+  const lower = duration.toLowerCase();
+  const numMatch = lower.match(/(\d+)/);
+  if (!numMatch) return null;
+  const n = Number(numMatch[1]);
+  if (!Number.isFinite(n) || n <= 0) return null;
+
+  const end = new Date(startDate.getTime());
+  if (lower.includes("week")) {
+    end.setDate(end.getDate() + n * 7);
+    return end;
+  }
+  if (lower.includes("day")) {
+    end.setDate(end.getDate() + n);
+    return end;
+  }
+  end.setMonth(end.getMonth() + n);
+  return end;
 }
 
 function formatMoney(amount: number, currency: string): string {
@@ -60,83 +93,143 @@ function formatMoney(amount: number, currency: string): string {
   })}`;
 }
 
-function drawAvigenxLetterhead(doc: PDFKit.PDFDocument, subtitle: string) {
+function drawDocumentHeader(doc: PDFKit.PDFDocument, pillLabel: string) {
   const pageWidth = doc.page.width;
 
-  // Top navy letterhead banner
-  doc.rect(0, 0, pageWidth, 96).fill("#14213D");
-  doc.rect(0, 96, pageWidth, 4).fill("#06B6D4");
+  const headerGrad = doc.linearGradient(0, 0, pageWidth, 115);
+  headerGrad
+    .stop(0, "#F0F7FC")
+    .stop(0.45, "#C2E0F4")
+    .stop(0.78, "#7FB6DE")
+    .stop(1, "#3E8FC4");
 
-  // Vector emblem mark on left
-  doc.roundedRect(44, 24, 46, 46, 8).fill("#2563EB");
+  doc.save();
   doc
-    .fillColor("#FFFFFF")
-    .font("Helvetica-Bold")
-    .fontSize(20)
-    .text("AX", 44, 37, { width: 46, align: "center" });
+    .moveTo(0, 0)
+    .lineTo(pageWidth, 0)
+    .lineTo(pageWidth, 118)
+    .bezierCurveTo(pageWidth * 0.72, 102, pageWidth * 0.36, 122, 0, 106)
+    .closePath()
+    .fill(headerGrad);
 
-  // Company Title & Tagline
+  const cornerGrad = doc.linearGradient(pageWidth * 0.55, 0, pageWidth, 112);
+  cornerGrad.stop(0, "#3E8FC4").stop(1, "#0A5C8E");
   doc
-    .fillColor("#FFFFFF")
+    .opacity(0.32)
+    .moveTo(pageWidth * 0.52, 0)
+    .lineTo(pageWidth, 0)
+    .lineTo(pageWidth, 94)
+    .bezierCurveTo(pageWidth * 0.86, 60, pageWidth * 0.7, 25, pageWidth * 0.52, 0)
+    .closePath()
+    .fill(cornerGrad);
+  doc.restore();
+
+  const iconPath = resolveAssetPath("avgova-logo.png");
+  if (iconPath) {
+    doc.image(iconPath, 42, 22, { height: 58 });
+  } else {
+    doc.roundedRect(44, 24, 48, 48, 8).fill("#0A5C8E");
+    doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(20).text("A", 44, 38, {
+      width: 48,
+      align: "center",
+    });
+  }
+
+  doc
+    .moveTo(110, 22)
+    .lineTo(110, 82)
+    .lineWidth(1.5)
+    .strokeColor("#0B3A5E")
+    .stroke();
+
+  doc
+    .fillColor("#0B3A5E")
     .font("Helvetica-Bold")
-    .fontSize(19)
-    .text("AVIGENX SOLUTIONS", 104, 24);
+    .fontSize(17)
+    .text(env.companyName, 124, 24, { width: 330 });
   doc
-    .fillColor("#06B6D4")
-    .font("Helvetica-Bold")
-    .fontSize(9.5)
-    .text("AVIGENX LMS  •  LEARN. BUILD. GROW.", 104, 48);
-  doc
-    .fillColor("#CBD5E1")
+    .fillColor("#475569")
     .font("Helvetica")
-    .fontSize(8.5)
-    .text(
-      `${env.companyAddress}  |  ${env.companyPhone}  |  support@avigenxsolutions.com`,
-      104,
-      64,
-      { width: pageWidth - 150 },
-    );
-
-  // Document type pill on right
-  doc
-    .roundedRect(pageWidth - 178, 28, 134, 26, 4)
-    .fill("#0F172A");
-  doc
-    .fillColor("#06B6D4")
-    .font("Helvetica-Bold")
     .fontSize(9)
-    .text(subtitle.toUpperCase(), pageWidth - 178, 36, {
-      width: 134,
+    .lineGap(1.5)
+    .text(env.companyAddress, 124, 50, { width: 320 });
+
+  const pillW = 196;
+  const pillX = (pageWidth - pillW) / 2;
+  doc.roundedRect(pillX, 134, pillW, 30, 15).fill("#0A5C8E");
+  doc
+    .fillColor("#FFFFFF")
+    .font("Helvetica-Bold")
+    .fontSize(14)
+    .text(pillLabel.toUpperCase(), pillX, 143, {
+      width: pillW,
       align: "center",
     });
 }
 
-function drawFooterContact(doc: PDFKit.PDFDocument) {
-  const pageHeight = doc.page.height;
+function drawWatermark(doc: PDFKit.PDFDocument) {
+  const iconPath = resolveAssetPath("avgova-logo.png");
+  if (!iconPath) return;
   const pageWidth = doc.page.width;
+  const pageHeight = doc.page.height;
+  doc.save();
+  doc.opacity(0.08);
+  const wmHeight = 250;
+  const wmWidth = 215;
+  doc.image(iconPath, (pageWidth - wmWidth) / 2, (pageHeight - wmHeight) / 2 + 45, {
+    height: wmHeight,
+  });
+  doc.restore();
+}
+
+function drawDocumentFooterWave(doc: PDFKit.PDFDocument) {
+  const pageWidth = doc.page.width;
+  const pageHeight = doc.page.height;
+
+  doc.save();
+  const waveGrad = doc.linearGradient(0, pageHeight - 70, pageWidth, pageHeight);
+  waveGrad.stop(0, "#0A3D5E").stop(0.5, "#1E7FB8").stop(1, "#57B8E6");
+
   doc
-    .moveTo(44, pageHeight - 58)
-    .lineTo(pageWidth - 44, pageHeight - 58)
-    .lineWidth(0.75)
-    .strokeColor("#CBD5E1")
-    .stroke();
+    .moveTo(0, pageHeight - 54)
+    .bezierCurveTo(
+      pageWidth * 0.28,
+      pageHeight - 24,
+      pageWidth * 0.68,
+      pageHeight - 78,
+      pageWidth,
+      pageHeight - 42,
+    )
+    .lineTo(pageWidth, pageHeight)
+    .lineTo(0, pageHeight)
+    .closePath()
+    .fill(waveGrad);
+
   doc
-    .fillColor("#64748B")
+    .opacity(0.4)
+    .moveTo(0, pageHeight - 30)
+    .bezierCurveTo(
+      pageWidth * 0.3,
+      pageHeight - 62,
+      pageWidth * 0.65,
+      pageHeight - 10,
+      pageWidth,
+      pageHeight - 48,
+    )
+    .lineTo(pageWidth, pageHeight)
+    .lineTo(0, pageHeight)
+    .closePath()
+    .fill("#0A3D5E");
+  doc.restore();
+
+  doc
+    .fillColor("#FFFFFF")
     .font("Helvetica")
-    .fontSize(8.5)
+    .fontSize(7.8)
     .text(
-      `Avigenx Solutions  •  ${env.companyWebsite}  •  support@avigenxsolutions.com  •  ${env.companyPhone}`,
+      `${env.companyName}  •  ${env.companyWebsite}  •  ${env.companyEmail}  •  ${env.companyPhone}`,
       44,
-      pageHeight - 46,
-      { width: pageWidth - 88, align: "center" },
-    );
-  doc
-    .fillColor("#94A3B8")
-    .fontSize(7.5)
-    .text(
-      "This is an electronically generated official document from Avigenx Solutions LMS.",
-      44,
-      pageHeight - 33,
+      pageHeight - 19,
       { width: pageWidth - 88, align: "center" },
     );
 }
@@ -148,6 +241,7 @@ export interface OfferLetterPdfParams {
   email: string;
   mobileNumber?: string | null;
   collegeName?: string | null;
+  collegeType?: string | null;
   rollNumber?: string | null;
   courseName: string;
   courseDuration: string;
@@ -168,120 +262,169 @@ export function generateOfferLetterPdfBuffer(params: OfferLetterPdfParams): Prom
     doc.on("error", reject);
 
     const pageWidth = doc.page.width;
+    const pageHeight = doc.page.height;
     const contentWidth = pageWidth - 88;
 
-    drawAvigenxLetterhead(doc, "Offer Letter");
+    drawDocumentHeader(doc, "OFFER LETTER");
+    drawWatermark(doc);
 
-    // Reference & Date Row
-    let y = 120;
+    let y = 174;
     doc
-      .fillColor("#0F172A")
+      .fillColor("#0A5C8E")
       .font("Helvetica-Bold")
-      .fontSize(10)
+      .fontSize(9)
       .text(`Offer Letter No: ${params.offerLetterNumber}`, 44, y);
     doc
       .fillColor("#475569")
       .font("Helvetica")
-      .fontSize(10)
+      .fontSize(9)
       .text(`Issue Date: ${formatPdfDate(params.issueDate)}`, 44, y, {
         width: contentWidth,
         align: "right",
       });
 
-    y += 28;
+    y += 18;
+    const tableRows: Array<[string, string]> = [
+      ["Student Name", params.studentName],
+      ["Student ID", params.studentCode],
+      ["Roll Number", params.rollNumber || "—"],
+      ["College Name", params.collegeName || "—"],
+      ["College Type", params.collegeType || "—"],
+    ];
+
+    const labelColW = 155;
+    const valueColW = contentWidth - labelColW;
+    const rowH = 22;
+
+    for (const [label, value] of tableRows) {
+      doc.rect(44, y, labelColW, rowH).fill("#0A5C8E");
+      doc.rect(44 + labelColW, y, valueColW, rowH).fillAndStroke("#FFFFFF", "#0A5C8E");
+      doc
+        .moveTo(44, y + rowH)
+        .lineTo(44 + labelColW, y + rowH)
+        .lineWidth(0.5)
+        .strokeColor("#7FB6DE")
+        .stroke();
+
+      doc
+        .fillColor("#FFFFFF")
+        .font("Helvetica-Bold")
+        .fontSize(9.5)
+        .text(label, 56, y + 6, { width: labelColW - 20 });
+      doc
+        .fillColor("#0F172A")
+        .font("Helvetica")
+        .fontSize(9.5)
+        .text(value, 44 + labelColW + 14, y + 6, { width: valueColW - 24 });
+
+      y += rowH;
+    }
+
     doc
-      .fillColor("#14213D")
-      .font("Helvetica-Bold")
-      .fontSize(16)
-      .text("OFFICIAL ADMISSION & PROGRAM OFFER LETTER", 44, y, {
+      .rect(44, y - tableRows.length * rowH, contentWidth, tableRows.length * rowH)
+      .lineWidth(1)
+      .strokeColor("#0A5C8E")
+      .stroke();
+
+    y += 22;
+    doc.fillColor("#0F172A").font("Helvetica").fontSize(10.5).lineGap(3.5);
+    doc.text("Dear ", 44, y, { continued: true });
+    doc.font("Helvetica-Bold").text(`${params.studentName},`);
+
+    y += 24;
+    doc.font("Helvetica").fontSize(10.2).lineGap(3.5);
+    doc
+      .text("We are pleased to extend to you an offer for a program / internship in ", 44, y, {
         width: contentWidth,
-        align: "center",
-      });
+        align: "justify",
+        continued: true,
+      })
+      .font("Helvetica-Bold")
+      .text(params.courseName, { continued: true })
+      .font("Helvetica")
+      .text(
+        " at AVGOVA SOLUTIONS PRIVATE LIMITED. This program is designed to provide you with an invaluable learning experience, hands-on engineering exposure, and the opportunity to learn alongside industry mentors.",
+        { align: "justify" },
+      );
 
-    y += 28;
-    // Candidate Summary Card
+    y += 72;
+    const startLabel = formatPdfDate(params.startDate);
+    const computedEnd = computeEndDate(params.startDate, params.courseDuration);
+    const endClause = computedEnd ? `, concluding on ${formatPdfDate(computedEnd)}` : "";
+
     doc
-      .roundedRect(44, y, contentWidth, 94, 6)
-      .fillAndStroke("#F8FAFC", "#E2E8F0");
+      .font("Helvetica")
+      .text("The program is set to commence on ", 44, y, {
+        width: contentWidth,
+        align: "justify",
+        continued: true,
+      })
+      .font("Helvetica-Bold")
+      .text(startLabel, { continued: true })
+      .font("Helvetica")
+      .text(" and will have a duration of ", { continued: true })
+      .font("Helvetica-Bold")
+      .text(params.courseDuration, { continued: true })
+      .font("Helvetica")
+      .text(
+        `${endClause}. Please note that this schedule may be adjusted based on academic milestones or by mutual agreement. Participants must adhere to AVGOVA SOLUTIONS PRIVATE LIMITED curriculum, assessment, and LMS participation guidelines.`,
+        { align: "justify" },
+      );
 
-    const leftX = 58;
-    const rightX = 315;
-    doc.fillColor("#64748B").font("Helvetica-Bold").fontSize(8.5);
-    doc.text("STUDENT NAME", leftX, y + 12);
-    doc.text("STUDENT ID", rightX, y + 12);
-    doc.fillColor("#0F172A").font("Helvetica-Bold").fontSize(10.5);
-    doc.text(params.studentName, leftX, y + 24, { width: 240 });
-    doc.text(params.studentCode, rightX, y + 24, { width: 220 });
-
-    doc.fillColor("#64748B").font("Helvetica-Bold").fontSize(8.5);
-    doc.text("EMAIL ADDRESS", leftX, y + 48);
-    doc.text("INSTITUTION / ROLL NO.", rightX, y + 48);
-    doc.fillColor("#334155").font("Helvetica").fontSize(9.5);
-    doc.text(params.email, leftX, y + 60, { width: 240 });
-    const collegeLine = [params.collegeName, params.rollNumber ? `Roll: ${params.rollNumber}` : null]
-      .filter(Boolean)
-      .join(" | ") || "Registered Candidate";
-    doc.text(collegeLine, rightX, y + 60, { width: 220 });
-
-    y += 114;
-    doc.fillColor("#0F172A").font("Helvetica").fontSize(10.5).lineGap(3);
-    doc.text(`Dear ${params.studentName},`, 44, y);
-    y += 20;
-    doc.text(
-      `Congratulations! On behalf of Avigenx Solutions, we are pleased to extend this formal offer of admission into the "${params.courseName}" program. Your academic and technical registration has been recorded in the Avigenx LMS.`,
+    y += 76;
+    doc.font("Helvetica").text(
+      `As a registered learner/intern, you will not be classified as an employee of AVGOVA SOLUTIONS PRIVATE LIMITED and will not receive any salary, wages, or monetary compensation. Activate your AVGOVA LMS account via your registered email (${params.email}) to access course modules and verify any applicable fee invoice.`,
       44,
       y,
       { width: contentWidth, align: "justify" },
     );
 
-    y += 56;
-    // Program Details Table
-    doc
-      .roundedRect(44, y, contentWidth, 88, 6)
-      .fillAndStroke("#EFF6FF", "#BFDBFE");
-
-    doc.fillColor("#14213D").font("Helvetica-Bold").fontSize(10);
-    doc.text("PROGRAM & ENROLLMENT DETAILS", 58, y + 12);
-
-    doc.font("Helvetica").fontSize(9.5).fillColor("#1E293B");
-    doc.text(`Course / Internship Program:`, 58, y + 32);
-    doc.font("Helvetica-Bold").text(params.courseName, 230, y + 32, { width: 300 });
-
-    doc.font("Helvetica").text(`Program Duration:`, 58, y + 50);
-    doc.font("Helvetica-Bold").text(params.courseDuration, 230, y + 50, { width: 300 });
-
-    doc.font("Helvetica").text(`Joining / Start Date:`, 58, y + 68);
-    doc.font("Helvetica-Bold").text(formatPdfDate(params.startDate), 230, y + 68, { width: 300 });
-
-    y += 108;
-    doc.fillColor("#14213D").font("Helvetica-Bold").fontSize(10.5).text("Terms & Conditions", 44, y);
-    y += 18;
-    const terms = [
-      "1. LMS Account Activation: Activate your Avigenx LMS account using your registered email and the secure activation link sent to you.",
-      "2. Tuition & Verification: For paid programs, course enrollment becomes active upon verification of the corresponding invoice payment via Razorpay or authorized Avigenx administrator confirmation.",
-      "3. Academic Integrity: Participants must uphold Avigenx Solutions standards for assignments, quizzes, and live project deliverables.",
-      "4. Certification Eligibility: Certificates are issued upon 100% curriculum completion and passing all required assessments.",
-    ];
-    doc.fillColor("#334155").font("Helvetica").fontSize(9).lineGap(2);
-    for (const term of terms) {
-      doc.text(term, 44, y, { width: contentWidth });
-      y += 24;
+    const sigImgPath = resolveAssetPath("sigture.png");
+    const sigTop = Math.min(Math.max(doc.y + 30, y + 90), pageHeight - 250);
+    if (sigImgPath) {
+      doc.image(sigImgPath, 44, sigTop, { width: 140, height: 70 });
     }
-
-    // Signatory block
-    const sigY = Math.max(y + 18, 645);
-    doc.fillColor("#0F172A").font("Helvetica").fontSize(9.5).text("For Avigenx Solutions,", 44, sigY);
+    const sigLineY = sigTop + (sigImgPath ? 82 : 26);
     doc
-      .moveTo(44, sigY + 42)
-      .lineTo(220, sigY + 42)
+      .moveTo(44, sigLineY)
+      .lineTo(200, sigLineY)
       .lineWidth(0.8)
-      .strokeColor("#64748B")
+      .strokeColor("#0A5C8E")
       .stroke();
-    doc.fillColor("#14213D").font("Helvetica-Bold").fontSize(10).text(env.signatoryName, 44, sigY + 48);
-    doc.fillColor("#475569").font("Helvetica").fontSize(8.5).text(env.signatoryTitle, 44, sigY + 62);
-    doc.text("Authorized Signatory", 44, sigY + 74);
+    doc
+      .fillColor("#312E81")
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .text("Authorised Signatory", 44, sigLineY + 8);
+    doc
+      .fillColor("#475569")
+      .font("Helvetica")
+      .fontSize(9)
+      .text("HR Department", 44, sigLineY + 24);
+    doc
+      .fillColor("#0B3A5E")
+      .font("Helvetica-Bold")
+      .fontSize(9)
+      .text(env.companyName.toUpperCase(), 44, sigLineY + 40);
 
-    drawFooterContact(doc);
+    doc
+      .fillColor("#0B3A5E")
+      .font("Helvetica-Bold")
+      .fontSize(12)
+      .text("We look forward to having you on board!", 44, pageHeight - 98, {
+        width: contentWidth,
+        align: "center",
+      });
+    doc
+      .fillColor("#0A5C8E")
+      .font("Helvetica-Bold")
+      .fontSize(10.5)
+      .text(`Team ${env.companyShortName}`, 44, pageHeight - 81, {
+        width: contentWidth,
+        align: "center",
+      });
+
+    drawDocumentFooterWave(doc);
     doc.end();
   });
 }
@@ -321,37 +464,48 @@ export function generateInvoicePdfBuffer(params: InvoicePdfParams): Promise<Buff
     doc.on("error", reject);
 
     const pageWidth = doc.page.width;
+    const pageHeight = doc.page.height;
     const contentWidth = pageWidth - 88;
 
-    drawAvigenxLetterhead(doc, "Tax / Fee Invoice");
+    drawDocumentHeader(doc, "INVOICE");
+    drawWatermark(doc);
 
-    let y = 122;
-    // Invoice Metadata + Status Badge
-    doc.fillColor("#14213D").font("Helvetica-Bold").fontSize(16).text("INVOICE", 44, y);
+    let y = 176;
+    doc
+      .fillColor("#0A5C8E")
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .text(`Invoice Number: ${params.invoiceNumber}`, 44, y);
 
-    const statusColors: Record<InvoicePdfParams["status"], { bg: string; fg: string; label: string }> = {
+    const statusColors: Record<
+      InvoicePdfParams["status"],
+      { bg: string; fg: string; label: string }
+    > = {
       PENDING: { bg: "#FEF3C7", fg: "#92400E", label: "PAYMENT PENDING" },
       PARTIALLY_PAID: { bg: "#DBEAFE", fg: "#1E40AF", label: "PARTIALLY PAID" },
       PAID: { bg: "#D1FAE5", fg: "#065F46", label: "PAID" },
       CANCELLED: { bg: "#FEE2E2", fg: "#991B1B", label: "CANCELLED" },
     };
     const badge = statusColors[params.status];
-    doc.roundedRect(pageWidth - 180, y - 2, 136, 22, 4).fill(badge.bg);
+    doc.roundedRect(pageWidth - 180, y - 4, 136, 22, 11).fill(badge.bg);
     doc
       .fillColor(badge.fg)
       .font("Helvetica-Bold")
-      .fontSize(9)
-      .text(badge.label, pageWidth - 180, y + 4, { width: 136, align: "center" });
+      .fontSize(8.8)
+      .text(badge.label, pageWidth - 180, y + 3, { width: 136, align: "center" });
 
-    y += 30;
-    // Two-column billing block
-    doc.roundedRect(44, y, contentWidth, 108, 6).fillAndStroke("#F8FAFC", "#E2E8F0");
+    y += 28;
+    doc.roundedRect(44, y, contentWidth, 108, 6).fillAndStroke("#F0F7FC", "#0A5C8E");
 
-    doc.fillColor("#64748B").font("Helvetica-Bold").fontSize(8.5);
+    doc.fillColor("#0A5C8E").font("Helvetica-Bold").fontSize(8.5);
     doc.text("BILLED TO", 58, y + 12);
     doc.text("INVOICE DETAILS", 320, y + 12);
 
-    doc.fillColor("#0F172A").font("Helvetica-Bold").fontSize(10.5).text(params.studentName, 58, y + 26, { width: 245 });
+    doc
+      .fillColor("#0F172A")
+      .font("Helvetica-Bold")
+      .fontSize(10.5)
+      .text(params.studentName, 58, y + 26, { width: 245 });
     doc.fillColor("#334155").font("Helvetica").fontSize(9);
     doc.text(`Student ID: ${params.studentCode}`, 58, y + 42, { width: 245 });
     doc.text(`Email: ${params.email}`, 58, y + 55, { width: 245 });
@@ -363,44 +517,69 @@ export function generateInvoicePdfBuffer(params: InvoicePdfParams): Promise<Buff
     }
 
     doc.fillColor("#334155").font("Helvetica").fontSize(9);
-    doc.text(`Invoice Number:`, 320, y + 28);
-    doc.font("Helvetica-Bold").text(params.invoiceNumber, 420, y + 28, { width: 120, align: "right" });
-    doc.font("Helvetica").text(`Invoice Date:`, 320, y + 44);
-    doc.font("Helvetica-Bold").text(formatPdfDate(params.invoiceDate), 420, y + 44, { width: 120, align: "right" });
-    doc.font("Helvetica").text(`Payment Due Date:`, 320, y + 60);
-    doc.font("Helvetica-Bold").text(formatPdfDate(params.dueDate), 420, y + 60, { width: 120, align: "right" });
+    doc.text("Invoice Date:", 320, y + 28);
+    doc.font("Helvetica-Bold").text(formatPdfDate(params.invoiceDate), 420, y + 28, {
+      width: 120,
+      align: "right",
+    });
+    doc.font("Helvetica").text("Payment Due Date:", 320, y + 44);
+    doc.font("Helvetica-Bold").text(formatPdfDate(params.dueDate), 420, y + 44, {
+      width: 120,
+      align: "right",
+    });
+    doc.font("Helvetica").text("Currency:", 320, y + 60);
+    doc.font("Helvetica-Bold").text(params.currency, 420, y + 60, {
+      width: 120,
+      align: "right",
+    });
     if (env.companyGstin) {
-      doc.font("Helvetica").text(`GSTIN:`, 320, y + 76);
-      doc.font("Helvetica-Bold").text(env.companyGstin, 420, y + 76, { width: 120, align: "right" });
+      doc.font("Helvetica").text("GSTIN:", 320, y + 76);
+      doc.font("Helvetica-Bold").text(env.companyGstin, 420, y + 76, {
+        width: 120,
+        align: "right",
+      });
     }
 
-    y += 130;
-    // Line Items Header
-    doc.rect(44, y, contentWidth, 26).fill("#14213D");
+    y += 126;
+    doc.rect(44, y, contentWidth, 26).fill("#0A5C8E");
     doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(9);
     doc.text("DESCRIPTION", 56, y + 8);
     doc.text("DURATION", 300, y + 8, { width: 80, align: "center" });
     doc.text("AMOUNT", 400, y + 8, { width: 138, align: "right" });
 
     y += 26;
-    doc.rect(44, y, contentWidth, 42).fillAndStroke("#FFFFFF", "#E2E8F0");
+    doc.rect(44, y, contentWidth, 44).fillAndStroke("#FFFFFF", "#0A5C8E");
     doc.fillColor("#0F172A").font("Helvetica-Bold").fontSize(10);
     doc.text(params.courseName, 56, y + 10, { width: 235 });
-    doc.fillColor("#64748B").font("Helvetica").fontSize(8.5).text("Avigenx LMS Program Enrollment Fee", 56, y + 25);
-    doc.fillColor("#334155").font("Helvetica").fontSize(9.5).text(params.courseDuration, 300, y + 15, { width: 80, align: "center" });
-    doc.fillColor("#0F172A").font("Helvetica-Bold").fontSize(10).text(formatMoney(params.courseFee, params.currency), 400, y + 15, { width: 138, align: "right" });
+    doc
+      .fillColor("#64748B")
+      .font("Helvetica")
+      .fontSize(8.5)
+      .text("AVGOVA LMS Program Enrollment Fee", 56, y + 26);
+    doc
+      .fillColor("#334155")
+      .font("Helvetica")
+      .fontSize(9.5)
+      .text(params.courseDuration, 300, y + 16, { width: 80, align: "center" });
+    doc
+      .fillColor("#0F172A")
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .text(formatMoney(params.courseFee, params.currency), 400, y + 16, {
+        width: 138,
+        align: "right",
+      });
 
-    y += 58;
-    // Totals Box
-    const totalsX = 310;
+    y += 60;
+    const totalsX = 305;
     const totalsW = pageWidth - 44 - totalsX;
 
     const addTotalRow = (label: string, value: string, bold = false, highlight = false) => {
       if (highlight) {
-        doc.rect(totalsX, y - 4, totalsW, 24).fill("#EFF6FF");
+        doc.rect(totalsX, y - 4, totalsW, 24).fill("#0A5C8E");
       }
       doc
-        .fillColor(highlight ? "#14213D" : "#334155")
+        .fillColor(highlight ? "#FFFFFF" : "#334155")
         .font(bold ? "Helvetica-Bold" : "Helvetica")
         .fontSize(highlight ? 10.5 : 9.5);
       doc.text(label, totalsX + 8, y + 2);
@@ -416,33 +595,66 @@ export function generateInvoicePdfBuffer(params: InvoicePdfParams): Promise<Buff
       addTotalRow(`Tax (${params.taxPercent}%)`, formatMoney(params.taxAmount, params.currency));
     }
     addTotalRow("Total Amount", formatMoney(params.totalAmount, params.currency), true, true);
-    if (params.paidAmount > 0) {
-      addTotalRow("Amount Paid", formatMoney(params.paidAmount, params.currency));
+    const fullyPaid =
+      params.status === "PAID" ||
+      (params.paidAmount > 0 && params.paidAmount + 0.001 >= params.totalAmount);
+    if (params.paidAmount > 0 || fullyPaid) {
+      addTotalRow(
+        "Amount Paid",
+        formatMoney(fullyPaid ? Math.max(params.paidAmount, params.totalAmount) : params.paidAmount, params.currency),
+        true,
+      );
+    }
+    if (!fullyPaid) {
       const balance = Math.max(0, params.totalAmount - params.paidAmount);
       addTotalRow("Balance Due", formatMoney(balance, params.currency), true);
     }
 
-    y += 20;
-    // Payment Instructions
-    doc.roundedRect(44, y, contentWidth, 86, 6).fillAndStroke("#F8FAFC", "#E2E8F0");
-    doc.fillColor("#14213D").font("Helvetica-Bold").fontSize(10).text("Payment Instructions", 58, y + 12);
+    y += 18;
+    doc.roundedRect(44, y, contentWidth, 84, 6).fillAndStroke("#F0F7FC", "#BBDCF2");
+    const fullyPaidNote =
+      params.status === "PAID" ||
+      (params.paidAmount > 0 && params.paidAmount + 0.001 >= params.totalAmount);
+    doc
+      .fillColor("#0A5C8E")
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .text(fullyPaidNote ? "Payment Received" : "Payment Instructions", 58, y + 12);
     doc
       .fillColor("#334155")
       .font("Helvetica")
       .fontSize(9)
       .lineGap(2)
-      .text(env.paymentInstructions, 58, y + 30, { width: contentWidth - 28 });
-    doc
-      .fillColor("#64748B")
-      .fontSize(8.5)
       .text(
-        `Note: Invoices are marked PAID only after payment gateway verification or authorized Avigenx administrator confirmation.`,
+        fullyPaidNote
+          ? `Payment received in full. Amount paid: ${formatMoney(params.paidAmount, params.currency)}. No balance is pending on this invoice.`
+          : env.paymentInstructions,
         58,
-        y + 62,
+        y + 29,
         { width: contentWidth - 28 },
       );
+    if (!fullyPaidNote) {
+      doc
+        .fillColor("#64748B")
+        .fontSize(8.3)
+        .text(
+          "Note: Invoices are marked PAID only after payment gateway verification or authorized AVGOVA administrator confirmation.",
+          58,
+          y + 58,
+          { width: contentWidth - 28 },
+        );
+    }
 
-    drawFooterContact(doc);
+    doc
+      .fillColor("#0A5C8E")
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .text(`Thank you for learning with Team ${env.companyShortName}!`, 44, pageHeight - 86, {
+        width: contentWidth,
+        align: "center",
+      });
+
+    drawDocumentFooterWave(doc);
     doc.end();
   });
 }

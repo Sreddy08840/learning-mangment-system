@@ -115,7 +115,7 @@ function ActivateAccountInner() {
         setStoredTokens(res.data.accessToken, res.data.refreshToken);
         await refreshUser();
       }
-      toast.success("LMS account activated! Welcome to Avigenx Solutions.");
+      toast.success("LMS account activated! Welcome to AVGOVA SOLUTIONS PRIVATE LIMITED.");
       router.push("/student");
     } catch (err: any) {
       toast.error(err.message || "Account activation failed");
@@ -147,7 +147,7 @@ function ActivateAccountInner() {
           </div>
           <CardTitle className="text-2xl">Activate Your Student Account</CardTitle>
           <CardDescription>
-            Verify your identity and set a secure password to access Avigenx Solutions LMS.
+            Verify your identity and set a secure password to access AVGOVA LMS.
           </CardDescription>
         </CardHeader>
 

@@ -860,7 +860,10 @@ export default function AdminRegistrationsPage() {
                       </Badge>
                       {reg.invoice ? (
                         <p className="mt-0.5 text-xs font-semibold">
-                          {formatCurrency(reg.invoice.totalAmount, reg.invoice.currency)}
+                          Paid {formatCurrency(reg.invoice.paidAmount, reg.invoice.currency)}
+                          {Number(reg.invoice.paidAmount) + 0.001 < Number(reg.invoice.totalAmount)
+                            ? ` / ${formatCurrency(reg.invoice.totalAmount, reg.invoice.currency)}`
+                            : ""}
                         </p>
                       ) : null}
                     </td>

@@ -162,7 +162,7 @@ export default function CourseDetailPage() {
         key: order.razorpayKeyId,
         amount: order.amount,
         currency: order.currency,
-        name: "Avigenx Solutions",
+        name: "AVGOVA SOLUTIONS PRIVATE LIMITED",
         description: order.courseTitle,
         order_id: order.orderId,
         prefill: {
@@ -424,7 +424,7 @@ export default function CourseDetailPage() {
                   {course.mentor.fullName}
                 </Link>
                 <p className="text-xs text-muted-foreground">
-                  {course.mentor.mentorProfile?.headline || "Approved Avigenx Mentor"}
+                  {course.mentor.mentorProfile?.headline || "Approved AVGOVA Mentor"}
                 </p>
               </div>
               {course.mentor.mentorProfile?.bio ? (

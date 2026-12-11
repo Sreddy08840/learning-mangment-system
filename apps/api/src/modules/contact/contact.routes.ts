@@ -21,12 +21,12 @@ router.post("/", validateBody(contactInquirySchema), async (req, res, next) => {
     await sendEmailNotification({
       to: req.body.email,
       recipientName: req.body.name,
-      subject: "We received your inquiry | Avigenx Solutions",
-      heading: "Thank you for contacting Avigenx Solutions",
+      subject: "We received your inquiry | AVGOVA SOLUTIONS PRIVATE LIMITED",
+      heading: "Thank you for contacting AVGOVA SOLUTIONS PRIVATE LIMITED",
       body: `We received your message regarding "${req.body.subject}". Our team will respond within 1 business day.`,
     });
 
-    return sendSuccess(res, inquiry, "Your inquiry has been submitted to Avigenx Solutions", 201);
+    return sendSuccess(res, inquiry, "Your inquiry has been submitted to AVGOVA SOLUTIONS PRIVATE LIMITED", 201);
   } catch (err) {
     next(err);
   }

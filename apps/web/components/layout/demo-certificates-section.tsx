@@ -16,11 +16,11 @@ export function DemoCertificatesSection() {
               Sample Certificates
             </Badge>
             <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-              Avigenx Solutions Training &amp; Internship Certificates
+              AVGOVA SOLUTIONS PRIVATE LIMITED Training &amp; Internship Certificates
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
               Every learner who completes an approved program and passes the required assessments
-              receives an official Avigenx Solutions certificate—featuring QR-ready verification and
+              receives an official AVGOVA SOLUTIONS PRIVATE LIMITED certificate—featuring QR-ready verification and
               a unique credential ID employers can validate online.
             </p>
 
@@ -56,12 +56,12 @@ export function DemoCertificatesSection() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/avigenx-demo-certificates.jpg"
-                alt="Avigenx Solutions Demo Certificate of Training and Certificate of Internship"
+                alt="AVGOVA SOLUTIONS PRIVATE LIMITED Demo Certificate of Training and Certificate of Internship"
                 className="h-auto w-full rounded-xl object-cover"
               />
             </div>
             <p className="mt-2.5 text-center text-xs text-muted-foreground">
-              Demo preview of official Avigenx Solutions Training &amp; Internship Certificates
+              Demo preview of official AVGOVA SOLUTIONS PRIVATE LIMITED Training &amp; Internship Certificates
             </p>
           </div>
         </CardContent>

@@ -1,4 +1,4 @@
-# Avigenx LMS — System Architecture
+# AVGOVA LMS — System Architecture
 
 ## 1. High-Level Topology
 

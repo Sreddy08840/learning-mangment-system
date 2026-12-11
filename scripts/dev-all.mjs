@@ -7,7 +7,7 @@ const services = [
   { name: "ADMIN:3002", cmd: "pnpm", args: ["--filter", "@avigenx/web", "dev:admin"] },
 ];
 
-console.log("Starting Avigenx Solutions LMS (Shared API + Student/Home :3000 + Mentor :3001 + Admin :3002)...");
+console.log("Starting AVGOVA LMS (Shared API + Student/Home :3000 + Mentor :3001 + Admin :3002)...");
 
 const children = services.map((svc) => {
   const child = spawn(svc.cmd, svc.args, {

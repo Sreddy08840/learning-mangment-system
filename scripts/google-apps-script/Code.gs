@@ -1,5 +1,5 @@
 /**
- * Avigenx Solutions – Google Form & Sheet Automated Enrollment Bridge
+ * AVGOVA SOLUTIONS PRIVATE LIMITED – Google Form & Sheet Automated Enrollment Bridge
  *
  * Attach this script to the existing Form Responses Google Spreadsheet:
  * https://docs.google.com/spreadsheets/d/1DCjBA_CLASZtzE52lQ4GQd6hCkNHReIluWeOeRCZ6Nw/edit?gid=1197309852
@@ -80,7 +80,7 @@ function onFormSubmit(e) {
   };
 
   var response = UrlFetchApp.fetch(webhookUrl, options);
-  Logger.log("Avigenx LMS webhook status: " + response.getResponseCode() + " -> " + response.getContentText());
+  Logger.log("AVGOVA LMS webhook status: " + response.getResponseCode() + " -> " + response.getContentText());
 }
 
 /**

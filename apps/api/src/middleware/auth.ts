@@ -59,10 +59,10 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
       throw new UnauthorizedError("User account no longer exists");
     }
     if (user.status === AccountStatus.SUSPENDED) {
-      throw new ForbiddenError("Your Avigenx LMS account has been suspended");
+      throw new ForbiddenError("Your AVGOVA LMS account has been suspended");
     }
     if (user.status === AccountStatus.REJECTED) {
-      throw new ForbiddenError("Your Avigenx LMS application was rejected");
+      throw new ForbiddenError("Your AVGOVA LMS application was rejected");
     }
 
     req.user = {
@@ -143,7 +143,7 @@ export function requireApprovedMentor(req: Request, _res: Response, next: NextFu
   ) {
     return next(
       new ForbiddenError(
-        "Your mentor account must be approved by an Avigenx Solutions administrator before performing this action",
+        "Your mentor account must be approved by an AVGOVA SOLUTIONS PRIVATE LIMITED administrator before performing this action",
       ),
     );
   }

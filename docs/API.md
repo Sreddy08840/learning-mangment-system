@@ -1,4 +1,4 @@
-# Avigenx LMS — REST API Reference
+# AVGOVA LMS — REST API Reference
 
 Base URL: `/api` (Health check: `GET /api/health`)
 

@@ -71,17 +71,17 @@ export function buildMobileNotificationMessage(params: {
 }): string {
   switch (params.event) {
     case "REGISTRATION_CONFIRMATION":
-      return `Avigenx Solutions: Hi ${params.studentName}, your registration (${params.studentCode}) for ${params.courseName} has been received. Check your email for updates.`;
+      return `AVGOVA: Hi ${params.studentName}, your registration (${params.studentCode}) for ${params.courseName} has been received. Check your email for updates.`;
     case "OFFER_LETTER_GENERATED":
-      return `Avigenx Solutions: Hi ${params.studentName}, your Offer Letter for ${params.courseName} (${params.studentCode}) has been generated and emailed to you.`;
+      return `AVGOVA: Hi ${params.studentName}, your Offer Letter for ${params.courseName} (${params.studentCode}) has been generated and emailed to you.`;
     case "INVOICE_GENERATED":
-      return `Avigenx Solutions: Hi ${params.studentName}, Invoice ${params.invoiceNumber || ""} for ${params.courseName} has been generated and sent to your email.`;
+      return `AVGOVA: Hi ${params.studentName}, Invoice ${params.invoiceNumber || ""} for ${params.courseName} has been generated and sent to your email.`;
     case "ACCOUNT_ACTIVATION":
-      return `Avigenx Solutions: Hi ${params.studentName}, your LMS account (${params.studentCode}) is ready! Activate here: ${params.activationUrl || `${env.webUrl}/student/login`}`;
+      return `AVGOVA: Hi ${params.studentName}, your LMS account (${params.studentCode}) is ready! Activate here: ${params.activationUrl || `${env.webUrl}/student/login`}`;
     case "ENROLLMENT_CONFIRMED":
-      return `Avigenx Solutions: Hi ${params.studentName}, your enrollment in ${params.courseName} is now ACTIVE! Sign in at ${env.webUrl}/student/login.`;
+      return `AVGOVA: Hi ${params.studentName}, your enrollment in ${params.courseName} is now ACTIVE! Sign in at ${env.webUrl}/student/login.`;
     case "MOBILE_OTP":
-      return `Avigenx Solutions: Your LMS account verification OTP is ${params.otpCode}. Valid for 10 minutes. Do not share this code.`;
+      return `AVGOVA: Your LMS account verification OTP is ${params.otpCode}. Valid for 10 minutes. Do not share this code.`;
   }
 }
 

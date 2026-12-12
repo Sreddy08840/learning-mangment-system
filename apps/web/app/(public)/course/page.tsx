@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
@@ -82,8 +82,8 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-export default function CourseDetailPage() {
-  const params = useParams<{ id: string }>();
+function CourseDetailPage() {
+  const id = useSearchParams().get("id") ?? "";
   const router = useRouter();
   const { user } = useAuth();
   const [course, setCourse] = useState<CourseDetail | null>(null);
@@ -91,8 +91,13 @@ export default function CourseDetailPage() {
   const [enrolling, setEnrolling] = useState(false);
 
   async function fetchCourse() {
+    if (!id) {
+      setCourse(null);
+      setLoading(false);
+      return;
+    }
     try {
-      const res = await apiFetch<CourseDetail>(`/courses/${params.id}`);
+      const res = await apiFetch<CourseDetail>(`/courses/${id}`);
       setCourse(res.data || null);
     } catch {
       setCourse(null);
@@ -104,11 +109,11 @@ export default function CourseDetailPage() {
   useEffect(() => {
     fetchCourse();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.id]);
+  }, [id]);
 
   async function handleFreeEnroll() {
     if (!user) {
-      router.push(`/login?next=/courses/${params.id}`);
+      router.push(`/login?next=/course?id=${id}`);
       return;
     }
     if (user.role !== "STUDENT") {
@@ -122,7 +127,7 @@ export default function CourseDetailPage() {
         body: JSON.stringify({ courseId: course!.id }),
       });
       toast.success("Enrolled successfully! Opening learning player...");
-      router.push(`/student/courses/${course!.id}`);
+      router.push(`/student/learn?id=${course!.id}`);
     } catch (err: any) {
       toast.error(err.message || "Enrollment failed");
     } finally {
@@ -132,7 +137,7 @@ export default function CourseDetailPage() {
 
   async function handlePaidEnroll() {
     if (!user) {
-      router.push(`/login?next=/courses/${params.id}`);
+      router.push(`/login?next=/course?id=${id}`);
       return;
     }
     if (user.role !== "STUDENT") {
@@ -185,7 +190,7 @@ export default function CourseDetailPage() {
               }),
             });
             toast.success("Payment verified! Enrollment activated.");
-            router.push(`/student/courses/${course!.id}`);
+            router.push(`/student/learn?id=${course!.id}`);
           } catch (verifyErr: any) {
             toast.error(verifyErr.message || "Payment verification failed");
           }
@@ -243,7 +248,7 @@ export default function CourseDetailPage() {
               <span>
                 Instructor:{" "}
                 <Link
-                  href={`/mentors/${course.mentor.id}`}
+                  href={`/mentors/detail?id=${course.mentor.id}`}
                   className="font-semibold text-brand-cyan hover:underline"
                 >
                   {course.mentor.fullName}
@@ -279,7 +284,7 @@ export default function CourseDetailPage() {
                 </div>
 
                 {course.isEnrolled ? (
-                  <Link href={`/student/courses/${course.id}`}>
+                  <Link href={`/student/learn?id=${course.id}`}>
                     <Button className="w-full" size="lg">
                       Continue Learning <ArrowRight className="h-4 w-4" />
                     </Button>
@@ -418,7 +423,7 @@ export default function CourseDetailPage() {
             <CardContent className="space-y-3">
               <div>
                 <Link
-                  href={`/mentors/${course.mentor.id}`}
+                  href={`/mentors/detail?id=${course.mentor.id}`}
                   className="text-base font-bold text-brand-blue hover:underline"
                 >
                   {course.mentor.fullName}
@@ -442,5 +447,13 @@ export default function CourseDetailPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <CourseDetailPage />
+    </Suspense>
   );
 }

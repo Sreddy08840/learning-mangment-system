@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -46,8 +46,8 @@ interface PlayerData {
   enrollment: { progressPercent: number; status: string };
 }
 
-export default function CourseLearningPlayerPage() {
-  const params = useParams<{ courseId: string }>();
+function CourseLearningPlayerPage() {
+  const id = useSearchParams().get("id") ?? "";
   const router = useRouter();
   const [data, setData] = useState<PlayerData | null>(null);
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
@@ -55,8 +55,12 @@ export default function CourseLearningPlayerPage() {
   const [completing, setCompleting] = useState(false);
 
   async function loadPlayer() {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
     try {
-      const res = await apiFetch<PlayerData>(`/learning/courses/${params.courseId}`);
+      const res = await apiFetch<PlayerData>(`/learning/courses/${id}`);
       setData(res.data || null);
       const firstLesson = res.data?.course.modules[0]?.lessons[0]?.id || null;
       if (!activeLessonId && firstLesson) {
@@ -64,7 +68,7 @@ export default function CourseLearningPlayerPage() {
       }
     } catch (err: any) {
       toast.error(err.message || "Enrollment required to access this course");
-      router.push(`/courses/${params.courseId}`);
+      router.push(`/course?id=${id}`);
     } finally {
       setLoading(false);
     }
@@ -73,7 +77,7 @@ export default function CourseLearningPlayerPage() {
   useEffect(() => {
     loadPlayer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.courseId]);
+  }, [id]);
 
   const flatLessons = useMemo(() => {
     if (!data) return [];
@@ -281,5 +285,13 @@ export default function CourseLearningPlayerPage() {
         </div>
       )}
     </DashboardShell>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <CourseLearningPlayerPage />
+    </Suspense>
   );
 }

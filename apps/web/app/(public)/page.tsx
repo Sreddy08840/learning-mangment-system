@@ -381,7 +381,7 @@ export default function HomePage() {
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {mentors.map((mentor) => (
-              <Link key={mentor.id} href={`/mentors/${mentor.id}`}>
+              <Link key={mentor.id} href={`/mentors/detail?id=${mentor.id}`}>
                 <Card className="h-full transition-all hover:border-brand-blue hover:shadow-md">
                   <CardContent className="p-5">
                     <div className="mb-3 flex items-center gap-3">

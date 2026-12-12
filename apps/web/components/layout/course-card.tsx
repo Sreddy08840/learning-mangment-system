@@ -23,7 +23,7 @@ export interface PublicCourseSummary {
 
 export function CourseCard({ course }: { course: PublicCourseSummary }) {
   return (
-    <Link href={`/courses/${course.slug || course.id}`} className="group block h-full">
+    <Link href={`/course?id=${course.slug || course.id}`} className="group block h-full">
       <Card className="flex h-full flex-col overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
         <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-brand-navy via-blue-900 to-cyan-700">
           {course.thumbnailUrl ? (

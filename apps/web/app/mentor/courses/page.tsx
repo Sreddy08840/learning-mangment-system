@@ -91,7 +91,7 @@ export default function MentorCoursesPage() {
         }),
       });
       toast.success("Course draft created! Opening Course Builder...");
-      router.push(`/mentor/courses/${res.data!.id}`);
+      router.push(`/mentor/courses/detail?id=${res.data!.id}`);
     } catch (err: any) {
       toast.error(err.message || "Could not create course");
     } finally {
@@ -286,7 +286,7 @@ export default function MentorCoursesPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/mentor/courses/${c.id}`}>
+                  <Link href={`/mentor/courses/detail?id=${c.id}`}>
                     <Button size="sm" variant="outline">
                       <Edit className="h-3.5 w-3.5" /> Upload Videos / PDFs (Builder)
                     </Button>

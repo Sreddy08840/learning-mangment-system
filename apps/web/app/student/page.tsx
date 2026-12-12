@@ -130,7 +130,7 @@ export default function StudentOverviewPage() {
                   data.enrollments.map((e) => (
                     <Link
                       key={e.id}
-                      href={`/student/courses/${e.course.id}`}
+                      href={`/student/learn?id=${e.course.id}`}
                       className="block rounded-xl border border-border p-3.5 transition-colors hover:border-brand-blue"
                     >
                       <div className="flex items-center justify-between">

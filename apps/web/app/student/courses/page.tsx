@@ -80,7 +80,7 @@ export default function StudentCoursesPage() {
               </div>
 
               <div className="mt-5 flex gap-2">
-                <Link href={`/student/courses/${enr.course.id}`} className="flex-1">
+                <Link href={`/student/learn?id=${enr.course.id}`} className="flex-1">
                   <Button size="sm" className="w-full">
                     <PlayCircle className="h-4 w-4" /> Open Player
                   </Button>

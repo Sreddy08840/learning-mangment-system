@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import React, { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Briefcase, Github, Globe, Linkedin } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,17 +26,22 @@ interface MentorProfileData {
   coursesCreated: PublicCourseSummary[];
 }
 
-export default function MentorProfilePage() {
-  const params = useParams<{ id: string }>();
+function MentorProfilePage() {
+  const id = useSearchParams().get("id") ?? "";
   const [mentor, setMentor] = useState<MentorProfileData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiFetch<MentorProfileData>(`/mentors/${params.id}`)
+    if (!id) {
+      setMentor(null);
+      setLoading(false);
+      return;
+    }
+    apiFetch<MentorProfileData>(`/mentors/${id}`)
       .then((res) => setMentor(res.data || null))
       .catch(() => setMentor(null))
       .finally(() => setLoading(false));
-  }, [params.id]);
+  }, [id]);
 
   if (loading) {
     return (
@@ -135,5 +140,13 @@ export default function MentorProfilePage() {
         ))}
       </div>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <MentorProfilePage />
+    </Suspense>
   );
 }

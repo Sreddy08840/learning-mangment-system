@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import React, { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -61,8 +61,8 @@ interface BuilderCourse {
   }[];
 }
 
-export default function CourseBuilderPage() {
-  const params = useParams<{ id: string }>();
+function CourseBuilderPage() {
+  const id = useSearchParams().get("id") ?? "";
   const [course, setCourse] = useState<BuilderCourse | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -95,9 +95,14 @@ export default function CourseBuilderPage() {
   const [thumbUploading, setThumbUploading] = useState(false);
 
   async function loadCourse() {
+    if (!id) {
+      setCourse(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      const res = await apiFetch<BuilderCourse>(`/courses/${params.id}`);
+      const res = await apiFetch<BuilderCourse>(`/courses/${id}`);
       setCourse(res.data || null);
     } catch {
       toast.error("Failed to load course");
@@ -109,7 +114,7 @@ export default function CourseBuilderPage() {
   useEffect(() => {
     loadCourse();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.id]);
+  }, [id]);
 
   async function handleThumbnailUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -729,5 +734,13 @@ export default function CourseBuilderPage() {
         </div>
       )}
     </DashboardShell>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <CourseBuilderPage />
+    </Suspense>
   );
 }

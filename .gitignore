@@ -30,3 +30,6 @@ apps/api/uploads/
 Thumbs.db
 .vscode/
 .idea/
+
+# Nested clones
+learning-mangment-system/

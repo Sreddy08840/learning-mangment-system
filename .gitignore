@@ -20,7 +20,10 @@ out/
 logs/
 *.log
 coverage/
-uploads/
+
+# Uploaded files (runtime data only — do NOT ignore src dirs named uploads)
+/uploads/
+apps/api/uploads/
 
 # OS & Editor
 .DS_Store

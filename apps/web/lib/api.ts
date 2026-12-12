@@ -1,7 +1,8 @@
 import type { ApiResponse } from "@avigenx/shared";
 
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+  process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window === "undefined" ? "http://localhost:4000/api" : "/api");
 
 const ACCESS_TOKEN_KEY = "avigenx_access_token";
 const REFRESH_TOKEN_KEY = "avigenx_refresh_token";

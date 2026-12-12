@@ -15,8 +15,22 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  const singlePortal = process.env.AVIGENX_SINGLE_PORTAL === "true";
+
+  // Single-portal deployment (only :3000 exposed): mentor/admin areas are
+  // not deployed, so send them to the student login regardless of port.
+  if (singlePortal) {
+    if (
+      pathname === "/mentor" || pathname.startsWith("/mentor/") ||
+      pathname === "/admin" || pathname.startsWith("/admin/")
+    ) {
+      return NextResponse.redirect(new URL("/login", req.url));
+    }
+    return NextResponse.next();
+  }
+
   // Port 3001: Dedicated Mentor Portal
-  if (port === "3001") {
+  if (!singlePortal && port === "3001") {
     if (pathname === "/" || pathname === "/login") {
       return NextResponse.redirect(new URL("/mentor/login", req.url));
     }
@@ -27,7 +41,7 @@ export function middleware(req: NextRequest) {
   }
 
   // Port 3002: Dedicated Admin Portal
-  if (port === "3002") {
+  if (!singlePortal && port === "3002") {
     if (pathname === "/" || pathname === "/login") {
       return NextResponse.redirect(new URL("/admin/login", req.url));
     }

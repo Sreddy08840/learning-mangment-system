@@ -13,7 +13,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiFetch, getStoredTokens } from "@/lib/api";
 import { formatDateTime } from "@/lib/utils";
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:4000";
+const SOCKET_URL =
+  process.env.NEXT_PUBLIC_SOCKET_URL ||
+  (typeof window === "undefined" ? "http://localhost:4000" : window.location.origin);
 
 interface ChatConversation {
   id: string;

@@ -1,0 +1,8 @@
+# Single public entrypoint on :3000.
+# /api/* and /socket.io/* (incl. websockets) -> API container :4000
+# everything else -> Next.js web container :3000
+:3000 {
+	@backend path /api/* /socket.io/*
+	reverse_proxy @backend api:4000
+	reverse_proxy web:3000
+}
